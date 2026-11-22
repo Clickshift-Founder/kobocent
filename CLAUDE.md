@@ -146,6 +146,13 @@ Backend side (clickbot `.env`): `WEB_ORIGIN=https://kobocent.com,https://www.kob
 - The films are illustrated walkthroughs with example amounts, and the section copy says so. Never call them "real
   transactions". Generator, soundtrack code and re-render steps: `scripts/films/README.md`. 1080×1920 masters are on the
   founder's Desktop (`Kobocent Videos`).
+- **Launch film** (2026-11-22): `LaunchFilm.tsx` (#film) sits right after the hero and rates ticker, landscape player
+  (`VideoPlayer landscape`), with "Explore product videos ↓" to **#watch**, which now sits right after "How it works" (it
+  used to be the 13th section). Master + YouTube thumbnail and description: Desktop `Kobocent Videos\Launch film`.
+- **Search basics** (2026-11-22): `SiteSchema.tsx` (Organization, WebSite, FAQPage from `data/faq.ts`) on the home page;
+  `app/opengraph-image.tsx` is the share picture for kobocent.com; `app/robots.ts` blocks /app/, /api/, /investor, /signin,
+  /freeze, /delete-account (public/robots.txt removed: it pointed at the non-www address). Add a social profile to
+  `SAME_AS` only when the account is real.
 
 ## Main address and notifications (2026-11-16)
 

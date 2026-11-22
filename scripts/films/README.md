@@ -38,6 +38,14 @@ with "Rates can change and are not guaranteed." Keep both lines.
   with kalimba (1), warm lo-fi with electric piano (2), bright pop with an arpeggio (3), plus tap, typing and success
   sounds timed to the film.
 - `render.mjs` — opens `video.html` in Chrome, captures every frame, and encodes the MP4 with the music.
+- `launch.html` + `render-launch.mjs` — the **launch film** (2026-11-22): 58 s, 1920×1080 landscape, the brand story
+  (globe → fragmented money → one balance → buy digital dollars → send to Kenya, China, Ghana, Japan, the UK, the US and
+  45 more → money in from abroad → use it at home → six chains, no gas → our security sentence → end card). Music is
+  style 4 in `music.mjs` (film 20: piano and strings, riser into a pop drive). Render:
+  `node render-launch.mjs stills 0 && node music.mjs 20 && node render-launch.mjs film` → `out/kobocent-launch.mp4`.
+  Web copy: 1280×720 CRF 26 (`public/videos/launch.mp4`, about 3 MB) + poster at 29 s; shown by
+  `src/components/sections/LaunchFilm.tsx` right after the hero. Sending abroad is described truthfully: recipients
+  get USDC or USDT in their own wallet or exchange (local-currency payout abroad is not live).
 
 ## Re-rendering
 

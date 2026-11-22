@@ -16,7 +16,7 @@ let seed = 1234 + v;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const noise = () => rnd() * 2 - 1;
 // Films 4–6 reuse the three styles in new keys: 4 = pop in A, 5 = lo-fi in F, 6 = afro-house in B minor.
-const STYLE = { 1: 1, 2: 2, 3: 3, 4: 3, 5: 2, 6: 1, 7: 3, 8: 1, 9: 2, 10: 1, 11: 2, 12: 3, 13: 1, 14: 3, 15: 1, 16: 2 }[v];
+const STYLE = { 1: 1, 2: 2, 3: 3, 4: 3, 5: 2, 6: 1, 7: 3, 8: 1, 9: 2, 10: 1, 11: 2, 12: 3, 13: 1, 14: 3, 15: 1, 16: 2, 20: 4 }[v];
 const TR = { 4: -3, 5: 3, 6: 2, 7: 2, 8: -2, 9: -3, 10: 4, 11: 5, 12: 5, 13: -4, 14: -5, 15: 5, 16: -1 }[v] || 0;
 const midi = (n) => 440 * Math.pow(2, (n + TR - 69) / 12);
 const TAU = Math.PI * 2;
@@ -92,7 +92,7 @@ const SFX = {
 };
 
 /* ── the three tracks ── bars are sized so the end card lands exactly on a downbeat */
-const BARS = v === 4 || v === 13 ? 14 : v === 16 ? 12 : STYLE === 2 ? 10 : 12;   // film 4 is longer
+const BARS = v === 20 ? 24 : v === 4 || v === 13 ? 14 : v === 16 ? 12 : STYLE === 2 ? 10 : 12;   // film 4 is longer
 const bar = END / BARS, beat = bar / 4, s16 = beat / 4;
 const kicks = [];
 const K = (t, g) => { if (t < END - 0.01) { kick(t, g); kicks.push(t); } };
@@ -148,9 +148,42 @@ if (STYLE === 3) {
   }
 }
 
+if (STYLE === 4) {
+  // The launch film: cinematic. A minor piano and strings while the problem is told, a riser into the beat at bar 8
+  // (the moment the product appears), then a warm pop drive: arpeggio, four-on-the-floor, claps, a bell hook.
+  const piano = (t, note, g = 1, pan = 0, len = 2.6) => { const f = midi(note); voice(keys, t, len, (i, x) => {
+    const e = Math.exp(-x * 2.1) * Math.min(1, x / 0.003) * Math.min(1, (len - x) / 0.12);
+    return (Math.sin(TAU * f * x) + 0.5 * Math.sin(TAU * 2 * f * x) * Math.exp(-x * 3) + 0.22 * Math.sin(TAU * 3 * f * x) * Math.exp(-x * 5) + 0.08 * Math.sin(TAU * 4.01 * f * x) * Math.exp(-x * 8)) * e; },
+    { gain: 0.16 * g, pan, rev: 0.6 }); };
+  const chords = [[57, 60, 64, 69], [53, 57, 60, 65], [55, 60, 64, 67], [55, 59, 62, 67]];
+  const roots = [45, 41, 48, 43];
+  const e8 = beat / 2;
+  for (let b = 0; b < BARS; b++) {
+    const t = b * bar, ch = chords[b % 4], r = roots[b % 4];
+    if (b < 8) {
+      padChord(t, ch.slice(0, 3), bar + 0.4, b < 2 ? 0.55 : 0.85);
+      piano(t, r + 12, 0.6, -0.2, bar * 1.2);
+      [[0, ch[2] + 12], [3, ch[1] + 12], [4, ch[0] + 12], [6, ch[1] + 12]].forEach(([pos, n]) => piano(t + pos * e8, n, 0.85, (pos % 4 - 1.5) * 0.2));
+      if (b >= 4) for (let q = 0; q < 4; q++) { sub(t + q * beat, r, beat * 0.8, 0.45); hat(t + q * beat + beat / 2, 0.5, false, 0.3); }
+      if (b === 7) { let y = 0; voice(fx, t, bar, (i, x) => { const k = x / bar; const cut = 300 + 7000 * k * k; const a = 1 - Math.exp((-TAU * cut) / SR); y += a * (noise() - y); return y * k * k; }, { gain: 0.4, rev: 0.4 });
+        for (let k = 0; k < 16; k++) clap(t + k * s16, 0.15 + k * 0.035); }
+    } else {
+      padChord(t, ch.slice(0, 3), bar + 0.2, 1);
+      const arp = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 3, 1, 2];
+      for (let k = 0; k < 16; k++) pluck(t + k * s16, ch[arp[k]] + 12, k % 4 === 0 ? 0.9 : 0.6, ((k % 4) - 1.5) * 0.3);
+      for (let q = 0; q < 4; q++) { K(t + q * beat); hat(t + q * beat + beat / 2, 1, true); }
+      for (let k = 0; k < 8; k++) sub(t + k * e8, r + (k === 7 ? 7 : 0), e8 * 0.85, k % 2 ? 0.8 : 1);
+      [[0, ch[2] + 12], [3, ch[1] + 12], [4, ch[0] + 12], [6, ch[1] + 12]].forEach(([pos, n]) => piano(t + pos * e8, n, 0.55, (pos % 4 - 1.5) * 0.2, 1.6));
+      if (b >= 10) { clap(t + beat, 0.9); clap(t + 3 * beat, 0.9); for (let k = 0; k < 16; k++) if (k % 2) hat(t + k * s16, 0.4); }
+      if (b >= 16 && b % 2 === 0) [[0, 76], [3, 79], [6, 81], [10, 79], [12, 76], [14, 74]].forEach(([pos, n]) => bell(keys, t + pos * s16, n, 0.55, (pos % 8 - 3.5) * 0.12, 4));
+      if (b === BARS - 1) for (let k = 8; k < 16; k++) clap(t + k * s16, 0.3 + (k - 8) * 0.08);
+    }
+  }
+}
+
 // End card: one held chord, a rising sparkle, no drums
 {
-  const tonic = STYLE === 1 ? [57, 64, 69, 72, 76] : STYLE === 2 ? [50, 57, 62, 66, 69] : [48, 55, 60, 64, 67];
+  const tonic = STYLE === 4 ? [48, 55, 60, 64, 67] : STYLE === 1 ? [57, 64, 69, 72, 76] : STYLE === 2 ? [50, 57, 62, 66, 69] : [48, 55, 60, 64, 67];
   padChord(END, tonic.slice(0, 4), DUR - END, 1.5);
   tonic.concat(tonic.map((n) => n + 12)).forEach((n, k) => bell(keys, END + 0.5 + k * 0.16, n + 12, 0.6, (k % 3 - 1) * 0.4, 2.2));
 }

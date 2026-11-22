@@ -15,6 +15,8 @@ import { Stablecoins } from '@/components/sections/Stablecoins';
 import { VerticalSection } from '@/components/sections/VerticalSection';
 import { Multichain } from '@/components/sections/Multichain';
 import { Videos } from '@/components/sections/Videos';
+import { LaunchFilm } from '@/components/sections/LaunchFilm';
+import { SiteSchema } from '@/components/SiteSchema';
 import { Humans } from '@/components/sections/Humans';
 import { Extras } from '@/components/sections/Extras';
 import { Rewards } from '@/components/sections/Rewards';
@@ -41,9 +43,11 @@ export default function Home() {
       <main>
         <Hero />
         <RatesTicker />
+        <LaunchFilm />
         <GoalSelector />
         <Corridors />
         <HowItWorks />
+        <Videos />
         <Stablecoins />
 
         <VerticalSection v={spending} tone="base" />
@@ -53,7 +57,6 @@ export default function Home() {
 
         <Reach />
         <Multichain />
-        <Videos />
         <Humans />
         <Extras />
         <Security />
@@ -69,6 +72,7 @@ export default function Home() {
       </main>
       <Footer />
       <ScrollNav />
+      <SiteSchema />
     </>
   );
 }
