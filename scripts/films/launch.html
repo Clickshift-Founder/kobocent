@@ -67,6 +67,15 @@
   /* S9 */
   .chain { position: absolute; display: flex; align-items: center; gap: 12px; padding: 14px 24px 14px 14px; border-radius: 999px; font-weight: 600; font-size: 23px; white-space: nowrap; }
   .chain i { width: 30px; height: 30px; border-radius: 50%; }
+  /* salary wallet */
+  .inc { position: absolute; width: 470px; padding: 20px 24px; display: flex; align-items: center; gap: 18px; }
+  .inc .ic { width: 54px; height: 54px; border-radius: 16px; background: rgba(232,137,95,.16); color: #E8895F; display: grid; place-items: center; flex: none; }
+  .inc b { display: block; font-size: 22px; } .inc span { display: block; font-size: 16px; color: rgba(247,243,238,.55); margin-top: 3px; }
+  .inc .amt { margin-left: auto; text-align: right; font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 22px; white-space: nowrap; }
+  .adr { border: 1.5px solid var(--border); border-radius: 20px; padding: 16px 20px; margin-top: 14px; }
+  .adr .t { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 21px; }
+  .adr .s { font-size: 15px; color: var(--mut); margin-top: 4px; }
+  .adr .a { font-family: 'IBM Plex Mono', monospace; font-size: 19px; margin-top: 10px; color: var(--ink); background: var(--cream); border-radius: 12px; padding: 8px 12px; display: inline-block; }
   /* S10 */
   .feat { display: flex; align-items: center; gap: 14px; padding: 18px 28px 18px 18px; border-radius: 999px; background: #fff; box-shadow: 0 20px 40px rgba(60,40,25,.1); font-size: 23px; font-weight: 600; }
   .feat .ic { width: 46px; height: 46px; border-radius: 50%; background: #F6E3DA; display: grid; place-items: center; }
@@ -172,14 +181,17 @@ function drawGlobe(G, t) {
 }
 
 /* ── timeline ── */
-const S = [[0, 4.4], [4.4, 9.0], [9.0, 13.2], [13.2, 17.4], [17.4, 23.0], [23.0, 31.4], [31.4, 36.8], [36.8, 42.4], [42.4, 47.2], [47.2, 52.6], [52.6, 58.5]];
-const DUR = 58.5, END = 52.6;
+// v2 (2026-11-23): + "salary wallet" (23.0–28.6) and "from anywhere, back to Nigeria" (37.0–42.6). The original
+// scenes after 23.0 keep their own clocks: S6 runs 5.6 s later, everything after the reverse map 11.2 s later.
+const S = [[0, 4.4], [4.4, 9.0], [9.0, 13.2], [13.2, 17.4], [17.4, 23.0], [23.0, 28.6], [28.6, 37.0], [37.0, 42.6], [42.6, 48.0], [48.0, 53.6], [53.6, 58.4], [58.4, 63.8], [63.8, 69.7]];
+const DUR = 69.7, END = 63.8, SH1 = 5.6, SH2 = 11.2;
 const sfx = [];
-const scenes = S.map(([a, b], i) => { const d = el(`<div class="sc ${[4, 6, 9].includes(i) ? 'light' : ''}"></div>`); stage.appendChild(d); return d; });
+const shiftSfx = (from, by) => { for (let k = from; k < sfx.length; k++) sfx[k].t += by; };
+const scenes = S.map(([a, b], i) => { const d = el(`<div class="sc ${[4, 8, 11].includes(i) ? 'light' : ''}"></div>`); stage.appendChild(d); return d; });
 const lineIn = (n, t, a, d = 0.7) => { const x = out3(p(t, a, a + d)); n.style.opacity = x; n.style.filter = x < 1 ? `blur(${(1 - x) * 14}px)` : ''; n.style.transform = `translateY(${(1 - x) * 26}px)`; };
 const popIn = (n, t, a, d = 0.55, dy = 30) => { const x = p(t, a, a + d); n.style.opacity = out3(x); n.style.transform = (n.dataset.base || '') + ` translateY(${(1 - out3(x)) * dy}px) scale(${lerp(0.94, 1, outBack(x))})`; };
 const add = (i, h) => { const n = el(h); scenes[i].appendChild(n); return n; };
-for (let i = 1; i < S.length; i++) sfx.push({ t: S[i][0] - 0.05, k: i === 10 ? 'swish' : 'whoosh' });
+for (let i = 1; i < S.length; i++) sfx.push({ t: S[i][0] - 0.05, k: i === 12 ? 'swish' : 'whoosh' });
 
 /* S1 — the globe */
 const l1 = add(0, `<div class="line">Money should move <em>like a message.</em></div>`);
@@ -219,14 +231,33 @@ const card5 = add(4, `<div class="persp" style="left:470px;top:300px;width:760px
   <div class="row5"><div class="k">You receive</div><div class="v"><span class="amt" id="b5">0.00</span><span class="pill"><span class="usdc">$</span>USDC</span></div></div>
   <div class="btn5" id="btn5">Add money</div></div></div>`);
 const coin5 = add(4, `<div class="bigusdc" style="left:1380px;top:430px">$</div>`);
-add(4, `<div class="fine">Naira today. More local currencies are on the way. Amounts are illustrations.</div>`);
+add(4, `<div class="fine">Naira today. Shillings, yuan, yen and pounds are rolling out with our payments partner. Amounts are illustrations.</div>`);
 sfx.push({ t: 20.7, k: 'tap' }, { t: 21.0, k: 'success' });
 
+/* NEW — or bring them in: a salary wallet (the Crypto tab of Add money, film 13: two addresses) */
+const lS = add(5, `<div class="line">Paid in crypto? <em>Make it your salary wallet.</em></div>`);
+const INC = [
+  [svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 28), 'Salary', 'Remote employer', 1800, 'USDC'],
+  [svg('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', 28), 'Freelance client', 'Design project', 650, 'USDT'],
+  [svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l5 2-5 2z"/><path d="M8 21h8"/>', 28), 'Creator payout', 'From an exchange', 120, 'USDC'],
+];
+const incs = INC.map(([ic, a, b, v, c], k) => add(5, `<div class="inc glass" style="left:170px;top:${340 + k * 170}px"><span class="ic">${ic}</span><div><b>${a}</b><span>${b}</span></div><div class="amt">+${v.toLocaleString('en-US')} ${c}</div></div>`));
+const dotsS = INC.map(() => add(5, `<div style="position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#E3B25A;box-shadow:0 0 24px rgba(227,178,90,.8);opacity:0"></div>`));
+const walletS = add(5, `<div class="persp" style="left:960px;top:300px;width:790px"><div id="cS" class="white" style="padding:30px 34px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-family:Fraunces;font-weight:700;font-size:34px">Your Kobocent wallet</div>${mark('#C1502E', 30)}</div>
+  <div style="font-size:17px;color:#6B5D52;margin-top:6px">Receive USDC, USDT, SOL or ETH from any wallet or exchange.</div>
+  <div class="adr"><div class="t">Solana <span class="mono" style="font-size:14px;color:#6B5D52;font-weight:500">USDC · USDT · SOL</span></div><div class="a">7xKX…9fQe</div></div>
+  <div class="adr"><div class="t">One address, five networks</div><div class="s">Ethereum · BNB Chain · Polygon · Arbitrum · Robinhood</div><div class="a">0x71C4…dE90</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:16px;border-top:1.5px solid #F0E6D8"><span style="font-size:19px;color:#6B5D52">Spendable balance</span><b class="mono" id="balS" style="font-size:30px">$0.00</b></div></div></div>`);
+INC.forEach((_, k) => sfx.push({ t: 24.4 + k * 0.55, k: 'swish' }, { t: 25.2 + k * 0.55, k: 'coin' }));
+add(5, `<div class="fine">Check the network before anyone sends. Amounts are illustrations.</div>`);
+
 /* S6 — send across borders */
-const l6 = add(5, `<div class="line">Send them across borders, <em>in minutes.</em></div>`);
+const sfx6 = sfx.length;
+const l6 = add(6, `<div class="line">Send them across borders, <em>in minutes.</em></div>`);
 const MAP = { x: 80, y: 238, w: 1760, h: 700, lat0: 75, lat1: -56, lon0: -170, lon1: 180 };
 const mp = (lat, lon) => [MAP.x + ((lon - MAP.lon0) / (MAP.lon1 - MAP.lon0)) * MAP.w, MAP.y + ((MAP.lat0 - lat) / (MAP.lat0 - MAP.lat1)) * MAP.h];
-const mapCv = document.createElement('canvas'); mapCv.width = W; mapCv.height = H; scenes[5].appendChild(mapCv);
+const mapCv = document.createElement('canvas'); mapCv.width = W; mapCv.height = H; scenes[6].appendChild(mapCv);
 const mctx = mapCv.getContext('2d');
 const MDOTS = []; for (let lat = 74; lat >= -55; lat -= 1.75) for (let lon = -170; lon < 180; lon += 1.75) if (land(lat, lon)) MDOTS.push(mp(lat, lon));
 const DEST = [
@@ -236,25 +267,40 @@ const DEST = [
 const A6 = 23.0;
 const arcT = (k) => A6 + 0.9 + k * 0.42;
 const labels6 = DEST.map(([c, f, name, dx, dy, left], k) => { const [x, y] = mp(...CITY[c]); sfx.push({ t: arcT(k) + 0.85, k: 'coin' });
-  return add(5, `<div class="city glass" style="left:${x + dx}px;top:${y + dy}px;${left ? 'transform-origin:right center;' : ''}" data-left="${left ? 1 : 0}">${flag(f, 36)}${name}</div>`); });
-const home6 = (() => { const [x, y] = mp(...CITY.lagos); return add(5, `<div class="city" style="left:${x + 22}px;top:${y + 26}px;background:#C1502E;color:#fff">${flag('NG', 36)}You, in Nigeria</div>`); })();
-const more6 = add(5, `<div class="more"><span style="font-family:Fraunces;font-size:34px">+45</span>more countries</div>`);
+  return add(6, `<div class="city glass" style="left:${x + dx}px;top:${y + dy}px;${left ? 'transform-origin:right center;' : ''}" data-left="${left ? 1 : 0}">${flag(f, 36)}${name}</div>`); });
+const home6 = (() => { const [x, y] = mp(...CITY.lagos); return add(6, `<div class="city" style="left:${x + 22}px;top:${y + 26}px;background:#C1502E;color:#fff">${flag('NG', 36)}You, in Nigeria</div>`); })();
+const more6 = add(6, `<div class="more"><span style="font-family:Fraunces;font-size:34px">+45</span>more countries</div>`);
 let sd = 7; const rnd6 = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
 const SPARKS = []; while (SPARKS.length < 45) { const lat = -40 + rnd6() * 105, lon = -150 + rnd6() * 320; if (land(lat, lon)) SPARKS.push([...mp(lat, lon), A6 + 4.6 + SPARKS.length * 0.045]); }
-add(5, `<div class="fine">They receive digital dollars, USDC or USDT, in their own wallet or exchange.</div>`);
+add(6, `<div class="fine">They receive USDC or USDT in their own wallet or exchange. Payout in their local currency is rolling out with our payments partner.</div>`);
 sfx.push({ t: A6 + 4.4, k: 'ok' });
+shiftSfx(sfx6, SH1);
 
-/* S7 — getting paid */
-const l7 = add(6, `<div class="line">Exporters get paid. <em>Families get support.</em></div>`);
-const PAYS = [['CN', 'Buyer in Guangzhou', 'Paid an invoice', 4200], ['US', 'Client in Houston', 'Paid for a project', 1150], ['GB', 'Your brother in London', 'Sent support', 300], ['KE', 'Partner in Nairobi', 'Settled an order', 860]];
-const card7 = add(6, `<div class="persp" style="left:530px;top:290px;width:860px"><div id="c7" class="white" style="padding:30px 36px 18px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-family:Fraunces;font-weight:700;font-size:34px">Money in</div><span class="mono" style="font-size:15px;letter-spacing:.1em;color:#6B5D52">USDC · USDT</span></div>
-  ${PAYS.map(([f, a, b], k) => `<div class="pay" id="p7${k}">${flag(f, 46)}<div class="who"><b>${a}</b><span>${b}</span></div><div class="amt"><b id="v7${k}">+$0.00</b><span>${check(16)} Received</span></div></div>`).join('')}</div></div>`);
+/* NEW — and back: someone in Kenya, China, Japan or the UK pays in their own currency, it lands in Nigeria */
+const lR = add(7, `<div class="line">And from anywhere, <em>back to Nigeria.</em></div>`);
+const mapR = document.createElement('canvas'); mapR.width = W; mapR.height = H; scenes[7].appendChild(mapR);
+const rctx = mapR.getContext('2d');
+const RA = 37.0, rT = (k) => RA + 0.9 + k * 0.5;
+const SRC = [['nairobi', 'KE', 'Kenya', 'KSh', 'shillings', 28, 20], ['shenzhen', 'CN', 'China', '元', 'yuan', 10, 70], ['tokyo', 'JP', 'Japan', '¥', 'yen', 24, -30], ['london', 'GB', 'United Kingdom', '£', 'pounds', -26, -40, true]];
+const labelsR = SRC.map(([c, f, name, sym, word, dx, dy, left]) => { const [x, y] = mp(...CITY[c]);
+  return add(7, `<div class="city glass" style="left:${x + dx}px;top:${y + dy}px" data-left="${left ? 1 : 0}"><span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff,#EFE6DA 40%,#CDBEAB);color:#3A2E28;font-weight:700;font-size:${sym.length > 1 ? 13 : 19}px">${sym}</span>${flag(f, 32)}<span>${name}<span style="display:block;font-size:15px;font-weight:500;color:rgba(247,243,238,.55)">Pays in ${word}</span></span></div>`); });
+const homeR = (() => { const [x, y] = mp(...CITY.lagos); return add(7, `<div class="city" data-left="1" style="left:${x - 24}px;top:${y + 46}px;background:#C1502E;color:#fff">${flag('NG', 36)}<span>Arrives in Nigeria<span style="display:block;font-size:15px;font-weight:500;opacity:.85">Family, suppliers, freelancers</span></span></div>`); })();
+SRC.forEach((_, k) => sfx.push({ t: rT(k) + 0.9, k: 'coin' }));
+add(7, `<div class="fine">Paying in shillings, yuan, yen and pounds is rolling out with our payments partner.</div>`);
+
+/* S7 — getting paid and paying (activity) */
+const sfx7 = sfx.length;
+const l7 = add(8, `<div class="line">Get paid. Pay suppliers. <em>Support family.</em></div>`);
+const PAYS = [['CN', 'Supplier in Guangzhou', 'Paid an invoice', 4200, -1], ['US', 'Client in Houston', 'Paid for a project', 1150, 1], ['GB', 'Your brother in London', 'Sent support', 300, -1], ['KE', 'Buyer in Nairobi', 'Settled an order', 860, 1]];
+const sentIc = `<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="12" fill="#C1502E"/><path d="M8 16L16 8M10 8h6v6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const card7 = add(8, `<div class="persp" style="left:530px;top:290px;width:860px"><div id="c7" class="white" style="padding:30px 36px 18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-family:Fraunces;font-weight:700;font-size:34px">Activity</div><span class="mono" style="font-size:15px;letter-spacing:.1em;color:#6B5D52">USDC · USDT</span></div>
+  ${PAYS.map(([f, a, b, , d], k) => `<div class="pay" id="p7${k}">${flag(f, 46)}<div class="who"><b>${a}</b><span>${b}</span></div><div class="amt"><b id="v7${k}">$0.00</b><span style="${d < 0 ? 'color:#C1502E' : ''}">${d < 0 ? sentIc + ' Sent' : check(16) + ' Received'}</span></div></div>`).join('')}</div></div>`);
 PAYS.forEach((_, k) => sfx.push({ t: 31.4 + 1.0 + k * 0.5 + 0.35, k: 'coin' }));
-add(6, `<div class="fine">Anyone abroad can pay you in USDC or USDT, on any of six chains. Amounts are illustrations.</div>`);
+add(8, `<div class="fine">Anyone abroad can pay you, or be paid, in USDC or USDT on any of six chains. Amounts are illustrations.</div>`);
 
 /* S8 — use it at home */
-const l8 = add(7, `<div class="line">Then use them <em>at home.</em></div>`);
+const l8 = add(9, `<div class="line">Then use them <em>at home.</em></div>`);
 const FLOW = [
   [svg('<path d="M12 4v13"/><path d="M6 11l6 6 6-6"/><path d="M5 20h14"/>', 32), 'Receive', 'Dollars arrive in your Kobocent balance'],
   [svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>', 32), 'Pay bills', 'Electricity, airtime, data and cable'],
@@ -262,39 +308,41 @@ const FLOW = [
   [svg('<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>', 32), 'Swap & bridge', 'Between coins, across six chains'],
   [svg('<path d="M12 20v-8"/><path d="M12 12c-4 0-6-2.5-6-6 4 0 6 2.5 6 6z"/><path d="M12 14c3.5 0 5.5-2.2 5.5-5.5-3.5 0-5.5 2.2-5.5 5.5z"/>', 32), 'Earn', 'Earnings added every hour'],
 ];
-const line8 = add(7, `<svg style="position:absolute;left:0;top:0" width="1920" height="1080"><path id="ln8" d="M341 570 H1579" stroke="rgba(232,137,95,.8)" stroke-width="3" stroke-dasharray="1238" stroke-dashoffset="1238" fill="none"/></svg>`);
-const flows = FLOW.map(([ic, a, b], k) => add(7, `<div class="flow" style="left:${205 + k * 312}px;top:420px"><div class="ic">${ic}</div><span class="tick">${check(28)}</span><b>${a}</b><span>${b}</span></div>`));
+const line8 = add(9, `<svg style="position:absolute;left:0;top:0" width="1920" height="1080"><path id="ln8" d="M341 570 H1579" stroke="rgba(232,137,95,.8)" stroke-width="3" stroke-dasharray="1238" stroke-dashoffset="1238" fill="none"/></svg>`);
+const flows = FLOW.map(([ic, a, b], k) => add(9, `<div class="flow" style="left:${205 + k * 312}px;top:420px"><div class="ic">${ic}</div><span class="tick">${check(28)}</span><b>${a}</b><span>${b}</span></div>`));
 FLOW.forEach((_, k) => sfx.push({ t: 36.8 + 0.8 + k * 0.62, k: 'ok' }));
-add(7, `<div class="fine">Earn is available on the web and Telegram. Rates can change and are not guaranteed.</div>`);
+add(9, `<div class="fine">Earn is available on the web and Telegram. Rates can change and are not guaranteed.</div>`);
 
 /* S9 — six chains, no gas */
-const l9 = add(8, `<div class="line">Six chains. <em>No gas to buy.</em></div>`);
+const l9 = add(10, `<div class="line">Six chains. <em>No gas to buy.</em></div>`);
 const CH = [['Solana', '#14F195'], ['Ethereum', '#627EEA'], ['BNB Chain', '#F0B90B'], ['Polygon', '#8247E5'], ['Arbitrum', '#28A0F0'], ['Robinhood Chain', '#58834C']];
-const tile9 = add(8, `<div style="position:absolute;left:50%;top:560px;transform:translate(-50%,-50%);width:200px;height:200px;border-radius:52px;display:grid;place-items:center;background:linear-gradient(160deg,#2E2622,#1E1916);border:1.5px solid rgba(255,255,255,.12);box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 100px rgba(193,80,46,.22)">${mark('#C1502E', 76)}</div>`);
-const chips9 = CH.map(([n, c]) => add(8, `<div class="chain glass"><i style="background:${c}"></i>${n}</div>`));
-const fee9 = add(8, `<div class="white" style="position:absolute;left:50%;top:840px;transform:translateX(-50%);padding:20px 30px;border-radius:999px;display:flex;align-items:center;gap:22px;font-size:24px;white-space:nowrap"><span style="color:#6B5D52">Network fee</span><b style="display:flex;align-items:center;gap:10px">${check(24)} Covered by Kobocent</b></div>`);
+const tile9 = add(10, `<div style="position:absolute;left:50%;top:560px;transform:translate(-50%,-50%);width:200px;height:200px;border-radius:52px;display:grid;place-items:center;background:linear-gradient(160deg,#2E2622,#1E1916);border:1.5px solid rgba(255,255,255,.12);box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 100px rgba(193,80,46,.22)">${mark('#C1502E', 76)}</div>`);
+const chips9 = CH.map(([n, c]) => add(10, `<div class="chain glass"><i style="background:${c}"></i>${n}</div>`));
+const fee9 = add(10, `<div class="white" style="position:absolute;left:50%;top:840px;transform:translateX(-50%);padding:20px 30px;border-radius:999px;display:flex;align-items:center;gap:22px;font-size:24px;white-space:nowrap"><span style="color:#6B5D52">Network fee</span><b style="display:flex;align-items:center;gap:10px">${check(24)} Covered by Kobocent</b></div>`);
 sfx.push({ t: 42.4 + 1.7, k: 'ok' });
-add(8, `<div class="fine">On payments, bills, withdrawals, stablecoin sends, bridges and web trading with USDC or USDT.</div>`);
+add(10, `<div class="fine">On payments, bills, withdrawals, stablecoin sends, bridges and web trading with USDC or USDT.</div>`);
 
 /* S10 — security, in our exact words */
-const l10 = add(9, `<div class="line" style="top:250px;font-size:84px;line-height:1.1">Your keys are encrypted, and<br><em>only you</em> can trigger a transaction.</div>`);
+const l10 = add(11, `<div class="line" style="top:250px;font-size:84px;line-height:1.1">Your keys are encrypted, and<br><em>only you</em> can trigger a transaction.</div>`);
 const FEAT = [[svg('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>', 24, '#C1502E'), 'Freeze in one tap'], [svg('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>', 24, '#C1502E'), 'Security questions'], [svg('<path d="M4 5h16v11H8l-4 4z"/>', 24, '#C1502E'), 'Kobo Pal, in plain words']];
-const featRow = add(9, `<div style="position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center;gap:26px"></div>`);
+const featRow = add(11, `<div style="position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center;gap:26px"></div>`);
 const feats = FEAT.map(([ic, n]) => { const d = el(`<div class="feat"><span class="ic">${ic}</span>${n}</div>`); featRow.appendChild(d); return d; });
 FEAT.forEach((_, k) => sfx.push({ t: 47.2 + 1.5 + k * 0.3, k: 'pop' }));
 
 /* End card */
-const endLogo = add(10, `<div style="position:absolute;left:50%;top:380px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:34px"><span id="em">${mark('#C1502E', 118)}</span><span style="font-family:Fraunces;font-weight:700;font-size:150px;letter-spacing:-.03em;color:#F7F3EE">Kobocent</span></div>`);
-const endTag = add(10, `<div style="position:absolute;left:0;right:0;top:500px;text-align:center;font-family:Fraunces;font-style:italic;font-size:48px;color:#E8895F">Multichain, powered by stablecoins.</div>`);
-const endUrl = add(10, `<div style="position:absolute;left:0;right:0;top:610px;display:flex;justify-content:center;gap:20px"><span style="background:#C1502E;color:#fff;border-radius:999px;padding:16px 34px;font-weight:700;font-size:28px">kobocent.com</span><span class="glass" style="border-radius:999px;padding:16px 34px;font-weight:600;font-size:28px">t.me/kobocentbot</span></div>`);
+const endLogo = add(12, `<div style="position:absolute;left:50%;top:380px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:34px"><span id="em">${mark('#C1502E', 118)}</span><span style="font-family:Fraunces;font-weight:700;font-size:150px;letter-spacing:-.03em;color:#F7F3EE">Kobocent</span></div>`);
+const endTag = add(12, `<div style="position:absolute;left:0;right:0;top:500px;text-align:center;font-family:Fraunces;font-style:italic;font-size:48px;color:#E8895F">Multichain, powered by stablecoins.</div>`);
+const endUrl = add(12, `<div style="position:absolute;left:0;right:0;top:610px;display:flex;justify-content:center;gap:20px"><span style="background:#C1502E;color:#fff;border-radius:999px;padding:16px 34px;font-weight:700;font-size:28px">kobocent.com</span><span class="glass" style="border-radius:999px;padding:16px 34px;font-weight:600;font-size:28px">t.me/kobocentbot</span></div>`);
 sfx.push({ t: 53.1, k: 'ding' });
+shiftSfx(sfx7, SH2);
 
 /* ── draw a frame ── */
-window.seek = (t) => {
+window.seek = (T) => {
+  let t = T;
   // scene cross-fades
   scenes.forEach((n, i) => {
     const [a, b] = S[i];
-    const inn = i === 0 ? 1 : io(p(t, a - 0.18, a + 0.42)), out = i === S.length - 1 ? 1 : 1 - io(p(t, b - 0.18, b + 0.42));
+    const inn = i === 0 ? 1 : io(p(T, a - 0.18, a + 0.42)), out = i === S.length - 1 ? 1 : 1 - io(p(T, b - 0.18, b + 0.42));
     const o = Math.min(inn, out);
     n.style.visibility = o > 0.001 ? 'visible' : 'hidden'; n.style.opacity = o;
     n.style.transform = `scale(${lerp(1.035, 1, inn) * lerp(0.985, 1, out)})`;
@@ -306,8 +354,8 @@ window.seek = (t) => {
     const d = io(p(t, 4.6, 6.2));
     G.a = (1 - io(p(t, 8.8, 9.5))) * lerp(1, 0.32, d) * out3(p(t, 0, 0.9)); G.R = lerp(360, 320, d); G.cy = lerp(640, 660, d);
     G.arcs = ['london', 'nairobi', 'accra', 'jhb'].map((c, k) => ({ to: c, prog: out3(p(t, 1.1 + k * 0.45, 2.2 + k * 0.45)), ring: p(t, 2.2 + k * 0.45, 3.0 + k * 0.45), alpha: 1 - p(t, 4.4, 5.2) }));
-  } else if (t >= 52.2) {
-    G.a = 0.6 * io(p(t, 52.4, 53.6)); G.R = 820; G.cy = 1460; G.lat0 = 30; G.home = false;
+  } else if (T - SH2 >= 52.2) {
+    G.a = 0.6 * io(p(T - SH2, 52.4, 53.6)); G.R = 820; G.cy = 1460; G.lat0 = 30; G.home = false;
   }
   drawGlobe(G, t);
 
@@ -336,6 +384,40 @@ window.seek = (t) => {
     const b = $('#btn5'); const pressed = t >= 20.7 && t < 20.95, done = t >= 21.0;
     b.style.transform = pressed ? 'scale(.97)' : ''; b.style.background = done ? '#58834C' : '#20211F'; b.innerHTML = done ? `<span style="display:flex;align-items:center;gap:12px">${check(28, 'rgba(255,255,255,.25)')} Arrived as USDC</span>` : 'Add money'; }
   { const x = out3(p(t, 18.3, 19.2)); coin5.style.opacity = x; coin5.style.transform = `translateY(${(1 - x) * 80 + Math.sin(t * 1.2) * 14}px) scaleX(${Math.cos(t * 1.6) * 0.18 + 0.82})`; }
+  // NEW: salary wallet
+  lineIn(lS, T, 23.3);
+  { const x = out3(p(T, 23.4, 24.2)); const c = $('#cS'); c.style.opacity = x; c.style.transform = `rotateY(${lerp(18, 7, x) + Math.sin(T * 0.5) * 2}deg) rotateX(${lerp(8, 3, x)}deg) translateY(${(1 - x) * 60}px)`;
+    let bal = 0;
+    incs.forEach((n, k) => { const a = 24.4 + k * 0.55; const v = out3(p(T, a - 0.5, a)); n.style.opacity = v; n.style.transform = `translateX(${(1 - v) * -50}px) translateY(${Math.sin(T * 0.8 + k) * 5}px)`;
+      const fly = p(T, a, a + 0.8), d = dotsS[k];
+      const sx = 170 + 470, sy = 340 + k * 170 + 47, tx = 1000, ty = 760; const e = io(fly);
+      d.style.opacity = fly > 0 && fly < 1 ? 1 : 0; d.style.transform = `translate(${lerp(sx, tx, e) - 11}px, ${lerp(sy, ty, e) - 11 - Math.sin(e * Math.PI) * 120}px)`;
+      bal += INC[k][3] * io(p(T, a + 0.8, a + 1.2)); });
+    $('#balS').textContent = '$' + bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  // NEW: the reverse map, into Lagos
+  lineIn(lR, T, 37.3);
+  {
+    rctx.clearRect(0, 0, W, H);
+    const ma = out3(p(T, 37.0, 37.6));
+    for (const [x, y] of MDOTS) { rctx.fillStyle = `rgba(247,243,238,${0.24 * ma})`; rctx.beginPath(); rctx.arc(x, y, 2.6, 0, Math.PI * 2); rctx.fill(); }
+    const [hx, hy] = mp(...CITY.lagos);
+    SRC.forEach(([c], k) => {
+      const [sx, sy] = mp(...CITY[c]); const d = Math.hypot(hx - sx, hy - sy); const lift = Math.max(70, d * 0.36);
+      const cx = (hx + sx) / 2, cy = Math.min(hy, sy) - lift;
+      const pr = io(p(T, rT(k), rT(k) + 0.9)); if (pr <= 0) return;
+      const pt = (s) => [(1 - s) * (1 - s) * sx + 2 * (1 - s) * s * cx + s * s * hx, (1 - s) * (1 - s) * sy + 2 * (1 - s) * s * cy + s * s * hy];
+      rctx.save(); rctx.shadowColor = 'rgba(232,137,95,.6)'; rctx.shadowBlur = 14; rctx.strokeStyle = 'rgba(232,137,95,.95)'; rctx.lineWidth = 3.2; rctx.lineCap = 'round'; rctx.beginPath();
+      for (let s = 0; s <= pr + 1e-6; s += 0.02) { const [x, y] = pt(Math.min(s, pr)); s === 0 ? rctx.moveTo(x, y) : rctx.lineTo(x, y); } rctx.stroke(); rctx.restore();
+      rctx.fillStyle = '#E8895F'; rctx.beginPath(); rctx.arc(sx, sy, 7, 0, Math.PI * 2); rctx.fill();
+      if (pr < 1) { const [x, y] = pt(pr); rctx.fillStyle = '#E3B25A'; rctx.beginPath(); rctx.arc(x, y, 11, 0, Math.PI * 2); rctx.fill(); rctx.fillStyle = '#3A2E28'; rctx.font = '700 13px Inter'; rctx.textAlign = 'center'; rctx.fillText('$', x, y + 4.5); }
+    });
+    const lastIn = p(T, rT(SRC.length - 1) + 0.9, rT(SRC.length - 1) + 1.8);
+    if (ma > 0) { const pulse = (T * 0.9) % 1; rctx.strokeStyle = `rgba(193,80,46,${(1 - pulse) * ma})`; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(hx, hy, 9 + 30 * pulse + 20 * lastIn, 0, Math.PI * 2); rctx.stroke(); rctx.fillStyle = '#C1502E'; rctx.beginPath(); rctx.arc(hx, hy, 9 + 3 * lastIn, 0, Math.PI * 2); rctx.fill(); }
+  }
+  labelsR.forEach((n, k) => { const a = rT(k) - 0.4; const x = p(T, a, a + 0.45); n.style.opacity = out3(x); n.style.transform = `${n.dataset.left === '1' ? 'translateX(-100%)' : ''} translateY(-50%) scale(${lerp(0.85, 1, outBack(x))})`; });
+  { const x = p(T, rT(0) + 0.8, rT(0) + 1.25); homeR.style.opacity = out3(x); homeR.style.transform = `translateX(-100%) translateY(-50%) scale(${lerp(0.85, 1, outBack(x))})`; }
+
+  t = T - SH1;
   // S6: the world map with money moving out from Lagos
   lineIn(l6, t, 23.3);
   {
@@ -362,11 +444,12 @@ window.seek = (t) => {
   labels6.forEach((n, k) => { const a = arcT(k) + 0.8; const x = p(t, a, a + 0.45); n.style.opacity = out3(x); n.style.transform = `${n.dataset.left === '1' ? 'translateX(-100%)' : ''} translateY(-50%) scale(${lerp(0.85, 1, outBack(x))})`; });
   { const x = p(t, 23.6, 24.1); home6.style.opacity = out3(x); home6.style.transform = `translateY(-50%) scale(${lerp(0.85, 1, outBack(x))})`; }
   { const x = p(t, A6 + 4.4, A6 + 4.9); more6.style.opacity = out3(x); more6.style.transform = `translateX(-50%) translateY(${(1 - out3(x)) * 30}px) scale(${lerp(0.9, 1, outBack(x))})`; }
+  t = T - SH2;
   // S7
   lineIn(l7, t, 31.7);
   { const x = out3(p(t, 31.8, 32.6)); const c = $('#c7'); c.style.opacity = x; c.style.transform = `rotateX(${lerp(14, 5, x)}deg) rotateY(${Math.sin(t * 0.45) * 3}deg) translateY(${(1 - x) * 60}px)`; }
   PAYS.forEach(([, , , v], k) => { const a = 31.4 + 1.0 + k * 0.5; const r = $('#p7' + k); const x = p(t, a, a + 0.4); r.style.opacity = out3(x); r.style.transform = `translateX(${(1 - out3(x)) * 30}px)`;
-    $('#v7' + k).textContent = '+$' + (v * io(p(t, a, a + 0.5))).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
+    $('#v7' + k).textContent = (PAYS[k][4] < 0 ? '−$' : '+$') + (v * io(p(t, a, a + 0.5))).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
   // S8
   lineIn(l8, t, 37.1);
   $('#ln8').setAttribute('stroke-dashoffset', 1238 * (1 - io(p(t, 37.6, 37.6 + 0.62 * 4))));

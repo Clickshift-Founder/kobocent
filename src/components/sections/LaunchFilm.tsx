@@ -11,11 +11,11 @@ const LD = {
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
   name: 'Kobocent in a minute',
-  description: 'Buy digital dollars with local currency, send them across borders, get paid from abroad, and use them at home: pay bills, withdraw to your bank, swap, bridge and earn.',
+  description: 'Buy digital dollars with local currency or bring in the crypto you are paid in, send them across borders, get paid from abroad, pay suppliers, and use them at home: pay bills, withdraw to your bank, swap, bridge and earn.',
   thumbnailUrl: ['https://www.kobocent.com/videos/launch.jpg'],
   contentUrl: 'https://www.kobocent.com/videos/launch.mp4',
   uploadDate: '2026-11-22',
-  duration: 'PT58S',
+  duration: 'PT1M10S',
   publisher: { '@type': 'Organization', name: 'Kobocent', logo: { '@type': 'ImageObject', url: 'https://www.kobocent.com/icons/icon-512.png' } },
 };
 

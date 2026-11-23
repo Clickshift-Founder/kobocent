@@ -19,6 +19,10 @@ amounts, drawn in the browser frame by frame, so they can be re-rendered wheneve
 | 11 `?v=11` | Bridge in: ETH on Arbitrum to USDC on Solana, tracker to "Arrived" (no dollar value shown, so the fee rate cannot be derived) | `public/videos/bridge.mp4` |
 | 12 `?v=12` | Swap: USDC to SOL, rate, 1% fee included, "At least", network fee covered | `public/videos/swap.mp4` |
 | 13 `?v=13` | Crypto deposit: Add money, Crypto tab, both address cards, then what the balance can do | `public/videos/deposit-crypto.mp4` |
+| 14–16 | Bridge out, chain to chain, move to a new wallet | `bridge-out`, `chain-to-chain`, `new-wallet` |
+| 17 `?v=17` | Get paid from abroad: Crypto tab, copy the Solana address, "Money in" 1,150 USDC, withdraw $500 → ₦740,000, bank alert | `public/videos/get-paid-abroad.mp4` |
+| 18 `?v=18` | Invite friends: Rewards, copy invite link, referral commission rows, 20% of fees, referral counts (no points figure: it is live data) | `public/videos/invite.mp4` |
+| 19 `?v=19` | Statement: Activity, 30 → 90 days, Statement, the PDF (layout of clickbot statementEngine.js), visas / loans / accounting | `public/videos/statement.mp4` |
 
 The catalogue page is **/videos** (`src/app/videos/page.tsx`), fed by `src/data/videos.ts`; the landing page shows the first three.
 **Film 4 was rebuilt on 2026-11-17 to mirror the real screens** (founder: the first cut did not): buy in `TradePanel`
@@ -38,12 +42,12 @@ with "Rates can change and are not guaranteed." Keep both lines.
   with kalimba (1), warm lo-fi with electric piano (2), bright pop with an arpeggio (3), plus tap, typing and success
   sounds timed to the film.
 - `render.mjs` — opens `video.html` in Chrome, captures every frame, and encodes the MP4 with the music.
-- `launch.html` + `render-launch.mjs` — the **launch film** (2026-11-22): 58 s, 1920×1080 landscape, the brand story
+- `launch.html` + `render-launch.mjs` — the **launch film** (2026-11-22, v2 2026-11-23): 69.7 s, 1920×1080 landscape, the brand story
   (globe → fragmented money → one balance → buy digital dollars → send to Kenya, China, Ghana, Japan, the UK, the US and
-  45 more → money in from abroad → use it at home → six chains, no gas → our security sentence → end card). Music is
+  45 more → (v2) salary wallet: receive USDC, USDT, SOL or ETH → send out → (v2) from Kenya, China, Japan, the UK back to Nigeria, "rolling out with our payments partner" → activity: get paid, pay suppliers, support family → use it at home → six chains, no gas → our security sentence → end card). Music is
   style 4 in `music.mjs` (film 20: piano and strings, riser into a pop drive). Render:
   `node render-launch.mjs stills 0 && node music.mjs 20 && node render-launch.mjs film` → `out/kobocent-launch.mp4`.
-  Web copy: 1280×720 CRF 26 (`public/videos/launch.mp4`, about 3 MB) + poster at 29 s; shown by
+  Web copy: 1280×720 CRF 26 (`public/videos/launch.mp4`, about 3 MB) + poster at 34.6 s; shown by
   `src/components/sections/LaunchFilm.tsx` right after the hero. Sending abroad is described truthfully: recipients
   get USDC or USDT in their own wallet or exchange (local-currency payout abroad is not live).
 
@@ -71,3 +75,7 @@ Same language rules as everywhere (clickbot CLAUDE.md): never "non-custodial", n
 by stablecoins.", gasless only where it is true (payments, bills, withdrawals). Amounts, rates, names, meter and account
 numbers are examples; the end card says "Screens are illustrations. Amounts and rates vary." Keep that line.
 Cashback figures must stay 0.2% of the amount shown (₦10 on ₦5,000; ₦296 on ₦148,000; ₦2 on ₦1,000).
+
+**Local-currency payout abroad (2026-11-23):** the founder is signing a payments partnership for yen, yuan, shillings and
+pounds. Until each corridor is live, films and copy say it is "rolling out with our payments partner", and the partner
+is not named until it is announced. Recipients today get USDC or USDT in their own wallet or exchange.

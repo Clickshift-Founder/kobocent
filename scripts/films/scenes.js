@@ -1,5 +1,5 @@
 /* Kobocent films: deterministic scenes. window.seek(t) draws the frame at t seconds; window.VIDEO = { dur, sfx }.
-   ?v=1 bills · ?v=2 withdraw · ?v=3 Kobo Pal · ?v=4 trading · ?v=5 Earn · ?v=6 cashback · ?v=7 send to wallet · ?v=8 first deposit · ?v=9 freeze and new wallet · ?v=10 send to bank · ?v=11 bridge · ?v=12 swap · ?v=13 crypto deposit · ?v=14 bridge out · ?v=15 chain to chain · ?v=16 move to a new wallet. Every amount is an illustration (the end card says so). */
+   ?v=1 bills · ?v=2 withdraw · ?v=3 Kobo Pal · ?v=4 trading · ?v=5 Earn · ?v=6 cashback · ?v=7 send to wallet · ?v=8 first deposit · ?v=9 freeze and new wallet · ?v=10 send to bank · ?v=11 bridge · ?v=12 swap · ?v=13 crypto deposit · ?v=14 bridge out · ?v=15 chain to chain · ?v=16 move to a new wallet · ?v=17 get paid from abroad · ?v=18 invite friends · ?v=19 your statement. Every amount is an illustration (the end card says so). */
 (() => {
   const V = Number(new URLSearchParams(location.search).get('v') || 1);
   const $ = (s, r = document) => r.querySelector(s);
@@ -978,6 +978,263 @@
       if (!done) $('#bi16').style.transform = `translateX(${6 * Math.sin(t * 5)}px)`; else $('#bi16').style.transform = '';
       $('#new16').style.display = done ? '' : 'none'; $('#dn16').style.display = done ? '' : 'none';
       if (done) { rise($('#new16'), t, 24.6, 0.4, 12); rise($('#dn16'), t, 25.0, 0.4, 12); }
+    };
+  }
+
+  /* ───────── films 17–19 (2026-11-23): get paid from abroad, invite friends, your statement.
+     From app/app/add-money (Crypto tab, film 13's cards), the withdraw screen (film 2), app/app/rewards (earned card, tiles,
+     recent rows, "Copy invite link", referral counts) and app/app/activity (periods, filters, ActivityRow, Statement) plus
+     the statement PDF layout (clickbot src/features/statement/statementEngine.js). ───────── */
+  if (V >= 17 && V <= 19 && !document.getElementById('css17')) {
+    const st = document.createElement('style'); st.id = 'css17';
+    st.textContent = `
+      .tabs2 { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 6px 0; font-size: 10.5px; color: var(--muted); text-align: center; z-index: 5; }
+      .tabs2 div { display: flex; flex-direction: column; align-items: center; gap: 4px; } .tabs2 .on { color: var(--terra); font-weight: 600; }
+      .pt { padding: 6px 18px 0; display: flex; align-items: center; justify-content: space-between; }
+      .pt .t { font-family: 'Fraunces', serif; font-weight: 700; font-size: 26px; letter-spacing: -.01em; }
+      .ghost { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--border); background: #fff; font-weight: 600; font-size: 14px; }
+      .pills { display: flex; gap: 8px; padding: 0 18px; margin-top: 14px; }
+      .pills span { flex: none; height: 40px; padding: 0 16px; border-radius: 999px; display: grid; place-items: center; font-weight: 500; font-size: 14px; background: #fff; border: 1px solid var(--border); color: var(--muted); }
+      .pills span.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+      .flt { display: flex; gap: 8px; padding: 0 18px; margin-top: 10px; }
+      .flt span { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; display: grid; place-items: center; font-weight: 500; font-size: 13.5px; border: 1px solid var(--border); color: var(--muted); }
+      .flt span.on { border-color: var(--terra); color: var(--terra); background: rgba(193,80,46,.08); }
+      .grp { padding: 0 18px; margin-top: 18px; } .grp ul { list-style: none; background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 0 14px; margin-top: 6px; }
+      .ar { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); } .ar:first-child { border-top: 0; }
+      .ar .i { width: 42px; height: 42px; border-radius: 15px; background: var(--warm); color: var(--terra); display: grid; place-items: center; flex: none; }
+      .ar .x { flex: 1; min-width: 0; } .ar .x b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ar .x span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+      .ar .v { font-family: 'IBM Plex Mono', monospace; font-size: 14px; } .ar .v.g { color: #58834C; }
+      .skel { height: 60px; border-radius: 16px; background: linear-gradient(90deg, #EFE6DA, #F7F1E8, #EFE6DA); margin: 8px 18px 0; }
+      .pdfv { position: absolute; inset: 0; background: #5B5550; padding-top: 58px; }
+      .pdfbar { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: #fff; font-size: 14px; font-weight: 600; background: #3A3532; }
+      .pdfbar .sp { margin-left: auto; font-weight: 500; opacity: .75; font-size: 13px; }
+      .page { position: absolute; left: 14px; top: 120px; width: 362px; height: 512px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; font-family: Inter, sans-serif; color: #20211F; }
+      .page .hd { background: #F0E6D8; height: 94px; padding: 18px 20px 0; position: relative; }
+      .page .hd .nm { display: flex; align-items: center; gap: 6px; font-family: Fraunces, serif; font-weight: 700; font-size: 15px; }
+      .page .hd .st { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; letter-spacing: .2em; color: #C1502E; margin-top: 12px; }
+      .page .hd .pl { font-weight: 700; font-size: 17px; margin-top: 2px; }
+      .page .hd .ri { position: absolute; right: 20px; top: 18px; text-align: right; font-size: 7px; color: #6B5D52; line-height: 1.6; }
+      .page .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 12px 20px 0; }
+      .page .cards div { border: 1px solid #E4D8C6; background: #FBF8F4; border-radius: 4px; padding: 6px 6px 7px; font-size: 5.5px; letter-spacing: .05em; color: #6B5D52; } .page .cards b { display: block; font-size: 11px; color: #20211F; margin-top: 4px; letter-spacing: 0; }
+      .page .shb { margin: 8px 20px 0; border: 1px solid #E4D8C6; background: #F0E6D8; border-radius: 4px; padding: 6px 8px; font-size: 6.5px; color: #9A3E22; }
+      .page .sec { margin: 12px 20px 0; font-size: 8.5px; font-weight: 700; letter-spacing: .06em; display: flex; align-items: center; gap: 6px; } .page .sec i { width: 3px; height: 11px; border-radius: 2px; }
+      .page table { width: calc(100% - 40px); margin: 5px 20px 0; border-collapse: collapse; font-size: 6.4px; }
+      .page th { text-align: left; font-weight: 500; color: #6B5D52; background: #F5EFE6; padding: 4px 4px; } .page td { padding: 4px 4px; border-bottom: 1px solid #F0E6D8; }
+      .page .ft { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 5.5px; color: #8E8076; }
+      .rcard { margin: 16px 18px 0; border-radius: 24px; background: var(--terra); color: #fff; padding: 20px 22px; box-shadow: 0 10px 26px rgba(193,80,46,.25); }
+      .rcard .k { font-size: 13px; opacity: .85; font-weight: 500; } .rcard .n { font-family: Fraunces, serif; font-weight: 700; font-size: 38px; margin-top: 2px; } .rcard .s { font-size: 13px; opacity: .85; margin-top: 2px; }
+      .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 18px 0; }
+      .tiles > div { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+      .tiles .h2 { display: flex; align-items: center; gap: 6px; color: var(--terra); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      .tiles .n { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 19px; margin-top: 8px; } .tiles .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+      .rec { margin: 10px 18px 0; background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 0 14px; }
+      .rec .r { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); } .rec .r:first-child { border-top: 0; }
+      .rec .r .i { width: 38px; height: 38px; border-radius: 12px; background: var(--warm); color: var(--terra); display: grid; place-items: center; }
+      .rec .r b { display: block; font-size: 14px; font-weight: 500; } .rec .r span { display: block; font-size: 12px; color: var(--muted); } .rec .r .v { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 13.5px; color: #58834C; }
+      .refs { margin: 12px 18px 0; background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 16px; }
+      .refs .cnt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+      .refs .cnt div { background: var(--warm); border-radius: 16px; padding: 10px 0; } .refs .cnt b { display: block; font-family: Fraunces, serif; font-size: 24px; } .refs .cnt span { font-size: 11.5px; color: var(--muted); }
+      .btnrow { display: flex; gap: 10px; margin: 14px 18px 0; } .btnrow .p { flex: 1; height: 50px; border-radius: 16px; background: var(--terra); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 14.5px; }
+      .btnrow .g { height: 50px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--border); background: #fff; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+      .bub { position: absolute; left: 18px; right: 18px; z-index: 40; background: #fff; border-radius: 22px; box-shadow: 0 14px 34px rgba(0,0,0,.2); padding: 14px 16px; }
+      .bub .who { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; } .bub .who i { width: 34px; height: 34px; border-radius: 50%; background: #58834C; color: #fff; display: grid; place-items: center; font-style: normal; font-size: 13px; }
+      .bub .msg { margin-top: 10px; background: #E7F6DE; border-radius: 16px 16px 4px 16px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4; }
+      .bub .msg u { color: #2D6CB5; text-decoration: none; }
+    `;
+    document.head.appendChild(st);
+  }
+  const ICX = {
+    act: I.svg('<path d="M4 12h4l2-6 4 12 2-6h4"/>'), plus: I.svg('<path d="M12 5v14M5 12h14"/>'), send: I.svg('<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>'),
+    gift: I.svg('<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-2-4-6-3-5-1s5 1 5 1c0 0 4 1 5-1s-3-3-5 1z"/>', 18),
+    trophy: I.svg('<path d="M8 4h8v6a4 4 0 01-8 0z"/><path d="M12 14v4M8 20h8"/><path d="M16 6h3a3 3 0 01-3 4M8 6H5a3 3 0 003 4"/>', 18),
+    dl: I.svg('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>', 18), copy: I.svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>', 18),
+    tg: I.svg('<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>', 18),
+  };
+  const tabs2 = (on) => `<div class="tabs2">${[[ic.home, 'Home'], [ic.list, 'Activity'], [ic.cup, 'Rewards'], [ic.card, 'Card'], [ic.cog, 'Settings']].map(([i, n]) => `<div class="${n === on ? 'on' : ''}">${i}${n}</div>`).join('')}</div>`;
+  const tabOf = (scr, n) => scr.querySelectorAll('.tabs div')[n];
+
+  if (V === 17) {
+    DUR = 34; END = 28.4; FINE = 'Always check the network before anyone sends. Screens are illustrations.';
+    HOOK = ['Client abroad?', 'Get paid in dollars, in minutes.'];
+    CAPS = [[3.1, 6.0, 'Step 1', '<em>Add money</em>, then<br>the <em>Crypto</em> tab'], [6.0, 10.6, 'Step 2', 'Copy your address.<br>Put it on the <em>invoice</em>.'], [10.6, 14.6, 'Paid', 'Your client pays.<br>It lands in <em>minutes</em>.'], [14.6, 21.2, 'Step 3', 'Withdraw to naira,<br>or <em>keep the dollars</em>.'], [21.2, 28.2, 'Done', 'In your bank,<br>usually in <em>minutes</em>.']];
+    const SOLA = 'DEMo7xKXtg2Cw87d97TXJSDpbD5jBkheZk9fQp', EVMA = '0x71C7dEm0a2B4c6D8e0F1a3B5c7D9e1F3a5dEm0';
+    const acard = (id, tag, title, addr, note) => `<div class="card acard" id="${id}"><div class="eyebrow">${tag}</div><div class="display" style="font-size:17px;margin-top:4px;line-height:1.3">${title}</div>
+        <div class="adr mono">${addr}</div><div style="display:flex;align-items:center;gap:14px;margin-top:12px"><div class="cpb" id="${id}c">Copy address</div><span style="font-size:14px;color:#6B5D52;font-weight:500">Share</span></div>
+        <p style="font-size:12.5px;color:#6B5D52;line-height:1.5;margin-top:12px">${note}</p></div>`;
+    const s1 = add(home('$0.00'));
+    const s2 = add(el(`<div class="scr">${status}
+      <div class="ph" style="position:relative;z-index:3"><div class="back">${ic.back}</div><div class="t">Add money</div></div>
+      <div class="sa" style="top:104px"><div style="padding:0 18px 40px">
+        <div style="font-size:13.5px;color:#6B5D52;line-height:1.4" id="sub17">Send naira from any Nigerian bank app — it arrives in your wallet as USDC.</div>
+        <div class="seg" style="margin:14px 0 0;grid-template-columns:1fr 1fr"><div id="tb17">Bank transfer (₦)</div><div id="tc17">Crypto</div></div>
+        <div id="bank17" class="card" style="margin-top:14px;padding:18px"><div class="display" style="font-size:20px">Verify once with BVN or NIN</div><div style="font-size:13.5px;color:#6B5D52;margin-top:6px;line-height:1.45">Nigerian rules require it to open an account in your name. Either one works.</div></div>
+        <div id="cry17"><p style="font-size:14px;color:#6B5D52;line-height:1.5;margin-top:14px">Share an address to get paid in crypto. Always check the network before anyone sends.</p>
+          ${acard('a17', 'Best for USDC, USDT & SOL', 'Solana', SOLA, 'Send USDC or USDT on Solana (SPL), or SOL. Lands as spendable balance right away.')}
+          ${acard('b17', 'One address, five networks', 'Ethereum · BNB Chain · Polygon · Arbitrum · Robinhood', EVMA, 'Same address on every network listed.')}
+        </div></div></div></div>`));
+    const s3 = add(home('$0.00'));
+    const nt1 = add(el(`<div class="notif"><div class="app" style="background:#C1502E">${I.mark(26, '#fff')}</div><div><div class="tt">Money in</div><div class="bb">1,150.00 USDC arrived on Solana</div></div><div style="margin-left:auto;font-size:12px;color:#6B5D52">now</div></div>`));
+    const s4 = add(el(`<div class="scr">${status}
+      <div class="ph"><div class="back">${ic.back}</div><div class="t">Withdraw to bank</div></div>
+      <div class="sub2">USDC or USDT to naira, straight to your bank.</div>
+      <div class="field"><div class="eyebrow">You withdraw</div><div class="input focus" style="height:64px;font-family:Fraunces,serif;font-weight:700;font-size:30px">$<span id="amt17"></span><span class="caret" id="car17" style="height:30px"></span><span style="margin-left:auto;font-family:Inter;font-size:14px;font-weight:600;color:#6B5D52">USDC</span></div></div>
+      <div class="field"><div class="eyebrow">To</div><div class="card" style="margin-top:8px;display:flex;align-items:center;gap:12px">
+        <div style="width:42px;height:42px;border-radius:13px;background:rgba(193,80,46,.09);color:#C1502E;display:grid;place-items:center">${ic.bank}</div>
+        <div style="flex:1"><div style="font-weight:600">GTBank · 0123456789</div><div class="ok" style="margin-top:3px">${ic.check(16)} ADA OKAFOR</div></div><div style="color:#C1502E;font-weight:600;font-size:13.5px">Change</div></div></div>
+      <div class="dark" id="q17"><div style="font-size:13px;color:rgba(247,243,238,.7)">You receive</div><div class="big" id="ngn17">₦0</div>
+        <dl><dt>Arrives</dt><dd>Usually within minutes</dd><dt>Network fee</dt><dd>Covered by Kobocent</dd><dt>Cashback</dt><dd style="color:#E8895F">0.2% back</dd></dl></div>
+      <div class="cta" id="rev17">Review withdrawal</div></div>`));
+    const dim = add(el('<div class="dim"></div>'));
+    const sh = add(el(`<div class="sheet"><div class="grab"></div><div class="t">Review withdrawal</div>
+      <dl class="rows"><dt>You withdraw</dt><dd class="mono">$500.00 USDC</dd><dt>Bank</dt><dd>GTBank · 0123456789</dd><dt>Account name</dt><dd>ADA OKAFOR</dd></dl>
+      <div class="line"></div>
+      <dl class="rows"><dt>You receive</dt><dd style="font-weight:700;font-size:17px">₦740,000</dd><dt>Arrives</dt><dd>Usually within minutes</dd></dl>
+      <div class="hold" id="hold17"><div class="fill" id="fill17"></div><span>Hold to send ₦740,000</span></div><div class="hint">Press and hold so nothing is sent by accident.</div></div>`));
+    const s5 = add(el(`<div class="scr">${status}<div class="done">
+      <div class="tick" id="tick17">${ic.check(50)}</div><div class="t" id="dt17">₦740,000 is on its way</div>
+      <div class="b" id="db17">We’ve sent it to GTBank. It usually arrives within minutes.</div>
+      <div class="token" id="ref17" style="border-style:solid;border-color:#E4D8C6;text-align:left"><dl class="rows" style="margin-top:0"><dt>To</dt><dd>ADA OKAFOR</dd><dt>Reference</dt><dd class="mono">KC-9B21-4410</dd><dt>Receipt</dt><dd style="color:#C1502E;font-weight:600">Download PDF</dd></dl></div>
+      <div class="pill" id="cb17">+ ₦1,480 cashback for next time</div>
+      <div style="margin-top:16px;font-size:14px;color:#6B5D52" id="left17">$650.00 still in dollars, ready to spend or send.</div></div></div>`));
+    const nt2 = add(el(`<div class="notif"><div class="app">₦</div><div><div class="tt">Bank alert</div><div class="bb">Credit: ₦740,000.00 · from Kobocent</div></div><div style="margin-left:auto;font-size:12px;color:#6B5D52">now</div></div>`));
+    tap(4.2, $('.b1', s1)); tapAt(5.6, $('#tc17')); tapAt(7.6, $('#a17c')); tap(14.6, $('[data-k=withdraw] .ic', s3)); tapAt(18.0, $('#rev17')); holdAt(19.3, 21.0, $('#hold17'));
+    typeSfx(15.6, 16.3, 3);
+    sfx.push({ t: 4.45, k: 'whoosh' }, { t: 5.65, k: 'pop' }, { t: 7.65, k: 'ok' }, { t: 10.6, k: 'whoosh' }, { t: 11.0, k: 'ding' }, { t: 11.9, k: 'coin' }, { t: 14.85, k: 'whoosh' }, { t: 18.3, k: 'whoosh' }, { t: 21.2, k: 'success' }, { t: 22.8, k: 'ding' }, { t: 24.6, k: 'coin' });
+    draw = (t) => {
+      slide(s2, t, 4.45, s1); if (t < 4.45) set(s1, 1, '');
+      const crypto = t >= 5.65;
+      $('#tb17').className = crypto ? '' : 'on'; $('#tc17').className = crypto ? 'on' : '';
+      $('#bank17').style.display = crypto ? 'none' : ''; $('#cry17').style.display = crypto ? '' : 'none';
+      $('#sub17').textContent = crypto ? 'Receive USDC, USDT, SOL or ETH from any wallet or exchange.' : 'Send naira from any Nigerian bank app — it arrives in your wallet as USDC.';
+      if (crypto) { rise($('#a17'), t, 5.8, 0.45, 20); rise($('#b17'), t, 6.0, 0.45, 20); }
+      $('#a17c').textContent = t >= 7.65 && t < 10.4 ? 'Copied ✓' : 'Copy address'; $('#a17').style.borderColor = t >= 6.4 && t < 10.6 ? '#C1502E' : '';
+      slide(s3, t, 10.6, null);
+      const n1 = out3(p(t, 11.0, 11.5)) * (1 - p(t, 13.9, 14.3)); set(nt1, n1, `translateY(${lerp(-140, 0, n1)}px)`);
+      const v = 1150 * io(p(t, 11.6, 12.6)) - (t >= 21.2 ? 500 : 0);
+      $('.amt', s3).textContent = '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); $('.sub', s3).textContent = 'Stablecoins $' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      slide(s4, t, 14.85, s3);
+      $('#amt17').textContent = '500'.slice(0, Math.round(3 * p(t, 15.6, 16.3)));
+      $('#car17').style.opacity = t < 16.8 && Math.floor(t * 2.2) % 2 === 0 ? 1 : 0;
+      rise($('#q17'), t, 16.3, 0.45, 20);
+      $('#ngn17').textContent = naira(740000 * io(p(t, 16.5, 17.3)));
+      $('#rev17').style.opacity = t >= 16.4 ? 1 : 0.4; $('#rev17').textContent = t < 16.4 ? 'Enter an amount' : 'Review withdrawal';
+      sheetIn(dim, sh, t, 18.3, 21.2);
+      $('#fill17').style.width = 100 * p(t, 19.4, 21.0) + '%';
+      slide(s5, t, 21.2, null);
+      pop($('#tick17'), t, 21.45); rise($('#dt17'), t, 21.7); rise($('#db17'), t, 21.85); rise($('#ref17'), t, 22.2, 0.5, 24);
+      const n2 = out3(p(t, 22.8, 23.3)) * (1 - p(t, 27.4, 27.8)); set(nt2, n2, `translateY(${lerp(-140, 0, n2)}px)`);
+      pop($('#cb17'), t, 24.6); rise($('#left17'), t, 25.4, 0.45, 12);
+    };
+  }
+
+  if (V === 18) {
+    DUR = 32; END = 26.4; FINE = '$SHIFT is a usage-reward point. Screens are illustrations.';
+    HOOK = ['Friends asking how you do it?', 'Earn 20% of their fees.'];
+    CAPS = [[3.1, 6.0, 'Step 1', 'Open <em>Rewards</em>'], [6.0, 11.4, 'Step 2', 'Copy your <em>invite link</em>.<br>Send it.'], [11.4, 16.8, 'Then', 'They pay bills,<br>withdraw, <em>send</em>.'], [16.8, 21.8, 'You earn', '<em>20%</em> of every fee<br>they pay. For life.'], [21.8, 26.2, 'Plus', '<em>$SHIFT points</em><br>for every friend']];
+    const s1 = add(home('$312.40'));
+    const s2 = add(el(`<div class="scr">${status}
+      <div class="sa" style="top:58px;bottom:74px"><div id="pg18">
+        <div class="pt" style="display:block"><div class="t">Rewards</div><div style="font-size:13.5px;color:#6B5D52;margin-top:4px;line-height:1.4">Everything Kobocent gives back — cashback, referral commission and $SHIFT points.</div></div>
+        <div class="rcard"><div class="k">Paid to your wallet so far</div><div class="n" id="tot18">$0.00</div><div class="s">Cashback + referral commission</div></div>
+        <div class="tiles"><div><div class="h2">${ICX.gift}Cashback</div><div class="n">$1.86</div><div class="s">To spend at checkout — switch on “Use cashback” when you review a payment</div></div>
+          <div><div class="h2">${ICX.trophy}Referrals</div><div class="n" id="rf18">$0.00</div><div class="s" id="rfs18">20% of 0 friends’ fees</div></div></div>
+        <div class="rec" id="rec18">
+          <div class="r" id="r18a"><span class="i">${ICX.trophy}</span><div><b>Referral commission</b><span>Today</span></div><div class="v">+0.4200 USDC</div></div>
+          <div class="r" id="r18b"><span class="i">${ICX.trophy}</span><div><b>Referral commission</b><span>Today</span></div><div class="v">+0.1500 USDC</div></div>
+          <div class="r" id="r18c"><span class="i">${ICX.trophy}</span><div><b>Referral commission</b><span>Today</span></div><div class="v">+0.3000 USDC</div></div></div>
+        <div class="refs" id="refs18"><div class="h2" style="display:flex;align-items:center;gap:6px;color:#C1502E;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${ICX.gift}Your referrals</div>
+          <div class="cnt"><div><b>3</b><span>invited</span></div><div><b style="color:#58834C">2</b><span>active</span></div><div><b style="color:#C1502E">1</b><span>waiting</span></div></div></div>
+        <div class="btnrow"><div class="p">${ICX.tg}Earn now on Telegram</div><div class="g" id="cp18">${ICX.copy}<span id="cpt18">Copy invite link</span></div></div>
+        <div style="height:30px"></div></div></div>
+      ${tabs2('Rewards')}</div>`));
+    const bub = add(el(`<div class="bub" style="top:150px"><div class="who"><i>AO</i>To Chidi</div><div class="msg">I pay my light bill and withdraw with Kobocent. Join with my link: <u>t.me/kobocentbot?start=ref_…</u></div></div>`));
+    const pg = $('#pg18');
+    tap(4.2, tabOf(s1, 2)); tapAt(8.2, $('#cp18'));
+    sfx.push({ t: 4.45, k: 'whoosh' }, { t: 6.3, k: 'swish' }, { t: 8.25, k: 'ok' }, { t: 9.4, k: 'whoosh' }, { t: 11.8, k: 'swish' }, { t: 13.2, k: 'coin' }, { t: 15.6, k: 'coin' }, { t: 18.0, k: 'coin' }, { t: 22.4, k: 'pop' });
+    // the three commissions land at 13.2, 15.6 and 18.0 (oldest at the bottom of the list)
+    const C = [[13.2, 0.30, '#r18c'], [15.6, 0.15, '#r18b'], [18.0, 0.42, '#r18a']];
+    let yBtn = 0, yRefs = 0;
+    draw = (t) => {
+      slide(s2, t, 4.45, s1); if (t < 4.45) set(s1, 1, '');
+      if (!yBtn) { yBtn = Math.max(0, $('.btnrow', s2).offsetTop - 520); yRefs = Math.max(0, $('#refs18').offsetTop - 360); }
+      const scr = t < 11.4 ? lerp(0, yBtn, io(p(t, 6.2, 7.2))) : t < 21.8 ? lerp(yBtn, 0, io(p(t, 11.4, 12.2))) : lerp(0, yRefs, io(p(t, 21.8, 22.6)));
+      pg.style.transform = `translateY(${-scr}px)`;
+      const copied = t >= 8.25 && t < 10.0; $('#cpt18').textContent = copied ? 'Copied' : 'Copy invite link'; $('#cp18').style.borderColor = copied ? '#58834C' : '';
+      const bq = out3(p(t, 9.4, 9.9)) * (1 - p(t, 11.0, 11.4)); set(bub, bq, `translateY(${lerp(30, 0, bq)}px) scale(${lerp(0.96, 1, bq)})`);
+      let total = 0, friends = 0;
+      C.forEach(([a, v, id]) => { const q = p(t, a, a + 0.5); total += v * io(q); if (t >= a) friends++; const r = $(id); r.style.display = t >= a ? '' : 'none'; if (t >= a) rise(r, t, a, 0.4, 10); });
+      $('#rec18').style.display = t >= 13.2 ? '' : 'none';
+      $('#tot18').textContent = '$' + total.toFixed(2); $('#rf18').textContent = '$' + total.toFixed(2);
+      $('#rfs18').textContent = `20% of ${Math.min(friends, 2)} friend${Math.min(friends, 2) === 1 ? '' : 's'}’ fees`;
+      $('#refs18').style.boxShadow = t >= 22.4 ? '0 0 0 3px rgba(193,80,46,.25)' : '';
+    };
+  }
+
+  if (V === 19) {
+    DUR = 32; END = 26.4; FINE = 'Screens are illustrations. Amounts vary.';
+    HOOK = ['Visa or loan forms?', 'Your statement, in two taps.'];
+    CAPS = [[3.1, 5.6, 'Step 1', 'Open <em>Activity</em>'], [5.6, 10.6, 'Step 2', 'Pick the <em>period</em>:<br>7, 30, 90 days or all'], [10.6, 15.6, 'Step 3', 'Tap <em>Statement</em>'], [15.6, 21.0, 'Ready', 'Laid out like a<br><em>bank statement</em>'], [21.0, 26.2, 'Use it', 'For <em>visas</em>, <em>loans</em><br>and accounting']];
+    const row = (i, title, sub, v, g) => `<li class="ar"><span class="i">${i}</span><div class="x"><b>${title}</b><span>${sub}</span></div><div class="v ${g ? 'g' : ''}">${v}</div></li>`;
+    const s1 = add(home('$312.40'));
+    const s2 = add(el(`<div class="scr">${status}
+      <div class="pt"><div class="t">Activity</div><div class="ghost" id="st19">${ICX.dl}Statement</div></div>
+      <div class="pills"><span id="p7">7 days</span><span id="p30" class="on">30 days</span><span id="p90">90 days</span><span id="pall">All</span></div>
+      <div class="flt"><span class="on">All</span><span>Payments</span><span>Transfers</span><span>Trades</span><span>Earn</span></div>
+      <div id="sk19"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+      <div id="ls19">
+        <div class="grp"><div class="eyebrow">Today</div><ul>
+          ${row(ic.bank, 'Withdrew to GTBank', 'ADA OKAFOR · 2:14 PM', '₦148,000')}
+          ${row(ic.bolt, 'Abuja Electric prepaid', 'Bills & utilities · 11:02 AM', '₦5,000')}
+          ${row(ICX.plus, 'Added money', 'Bank transfer → 100.00 USDC · 9:30 AM', '+₦160,000', true)}</ul></div>
+        <div class="grp"><div class="eyebrow">Yesterday</div><ul>
+          ${row(ic.bank, 'To CHIDI EZE', 'Access Bank · 6:40 PM', '₦25,000')}
+          ${row(ICX.send, 'Sent USDC', 'On Solana · 3:15 PM', '50.00 USDC')}
+          ${row(ic.bolt, 'MTN airtime', 'Bills & utilities · 8:05 AM', '₦1,000')}</ul></div>
+        <div class="grp" id="old19"><div class="eyebrow">12 Oct</div><ul>
+          ${row(ic.bank, 'Withdrew to GTBank', 'ADA OKAFOR · 4:51 PM', '₦296,000')}
+          ${row(ic.bolt, 'DStv Compact', 'Bills & utilities · 10:12 AM', '₦19,000')}</ul></div>
+      </div>
+      ${tabs2('Activity')}</div>`));
+    const s3 = add(el(`<div class="pdfv">
+      <div class="pdfbar">${ic.back}kobocent-statement.pdf<span class="sp">1 / 2</span></div>
+      <div class="page" id="pg19">
+        <div class="hd"><div class="nm">${I.mark(20)}Kobocent</div><div class="st">STATEMENT</div><div class="pl">Last 90 Days</div>
+          <div class="ri">Ada<br>DEMo7x...9fQp<br>Generated 23 Nov 2026</div></div>
+        <div class="cards"><div>TRADING VOLUME<b>$0.00</b></div><div>NET P&amp;L<b style="color:#58834C">+$0.00</b></div><div>WIN RATE<b style="color:#B68B2A">—</b></div><div>TRANSACTIONS<b>23</b></div></div>
+        <div class="shb">$SHIFT Points Accumulated: 1,240 · Every trade, bill, and transfer earns more ahead of TGE</div>
+        <div class="sec"><i style="background:#58834C"></i>BANK TRANSFERS</div>
+        <table><tr><th>Date</th><th>Recipient</th><th>Bank</th><th>Amount</th><th>Status</th></tr>
+          <tr><td>23 Nov</td><td>ADA OKAFOR</td><td>GTBank</td><td>₦148,000</td><td style="color:#58834C">completed</td></tr>
+          <tr><td>22 Nov</td><td>CHIDI EZE</td><td>Access Bank</td><td>₦25,000</td><td style="color:#58834C">completed</td></tr>
+          <tr><td>12 Oct</td><td>ADA OKAFOR</td><td>GTBank</td><td>₦296,000</td><td style="color:#58834C">completed</td></tr>
+          <tr><td>02 Oct</td><td>NKEM OBI</td><td>Zenith Bank</td><td>₦60,000</td><td style="color:#58834C">completed</td></tr></table>
+        <div class="sec"><i style="background:#B68B2A"></i>UTILITY BILLS</div>
+        <table><tr><th>Date</th><th>Service</th><th>Customer ID</th><th>Amount</th><th>Status</th></tr>
+          <tr><td>23 Nov</td><td>Abuja Electric</td><td>0101 2345 678</td><td>₦5,000</td><td style="color:#58834C">completed</td></tr>
+          <tr><td>22 Nov</td><td>MTN airtime</td><td>0801 234 5678</td><td>₦1,000</td><td style="color:#58834C">completed</td></tr>
+          <tr><td>12 Oct</td><td>DStv Compact</td><td>7023 1180 44</td><td>₦19,000</td><td style="color:#58834C">completed</td></tr></table>
+        <div class="sec"><i style="background:#20211F"></i>WALLET TRANSFERS</div>
+        <table><tr><th>Date</th><th>Network</th><th>Asset</th><th>Value</th><th>Fee</th><th>Transaction</th></tr>
+          <tr><td>22 Nov</td><td>Solana</td><td>USDC</td><td>$50.00</td><td>$0.75</td><td>4kQz…p9Ve</td></tr></table>
+        <div class="ft">Generated by Kobocent · kobocent.com · Every transaction verifiable on a public explorer</div>
+      </div></div>`));
+    const uses = add(el(`<div class="uses" style="position:absolute;left:18px;right:18px;bottom:40px;z-index:30;margin:0"><div><b>${ic.card}</b>Visa applications</div><div><b>${ic.bank}</b>Loan applications</div><div><b>${ic.list}</b>Accounting and tax</div></div>`));
+    tap(4.2, tabOf(s1, 1)); tapAt(7.4, $('#p90')); tapAt(11.6, $('#st19'));
+    sfx.push({ t: 4.45, k: 'whoosh' }, { t: 7.45, k: 'pop' }, { t: 8.1, k: 'swish' }, { t: 11.65, k: 'pop' }, { t: 12.4, k: 'whoosh' }, { t: 13.2, k: 'ding' }, { t: 21.4, k: 'pop' }, { t: 21.9, k: 'pop' }, { t: 22.4, k: 'pop' });
+    draw = (t) => {
+      slide(s2, t, 4.45, s1); if (t < 4.45) set(s1, 1, '');
+      const q90 = t >= 7.45;
+      $('#p30').className = q90 ? '' : 'on'; $('#p90').className = q90 ? 'on' : '';
+      const loading = (t >= 4.45 && t < 4.9) || (t >= 7.45 && t < 8.1);
+      $('#sk19').style.display = loading ? '' : 'none'; $('#ls19').style.display = loading ? 'none' : '';
+      $('#old19').style.display = q90 ? '' : 'none';
+      if (!loading) rise($('#ls19'), t, q90 ? 8.1 : 4.9, 0.4, 12);
+      $('#st19').style.borderColor = t >= 11.65 && t < 12.4 ? '#C1502E' : ''; $('#st19').style.color = t >= 11.65 && t < 12.4 ? '#C1502E' : '';
+      const v = out3(p(t, 12.4, 12.95)); set(s3, t >= 12.4 ? 1 : 0, `translateY(${lerp(844, 0, v)}px)`); s3.style.visibility = t >= 12.4 ? 'visible' : 'hidden';
+      // zoom into the page, then pull back
+      const z = io(p(t, 15.6, 16.6)) * (1 - io(p(t, 20.4, 21.2)));
+      $('#pg19').style.transform = `scale(${lerp(1, 1.06, z)})`; $('#pg19').style.transformOrigin = '50% 0';
+      [...uses.children].forEach((u, k) => rise(u, t, 21.2 + k * 0.5, 0.45, 18));
     };
   }
 
