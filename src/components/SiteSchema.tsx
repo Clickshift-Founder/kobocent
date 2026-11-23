@@ -1,4 +1,5 @@
 import { FAQ } from '@/data/faq';
+import { SOCIAL } from '@/data/social';
 
 /**
  * Structured data for search engines (2026-11-22). Organization and WebSite tell Google what Kobocent is, its logo and
@@ -6,7 +7,7 @@ import { FAQ } from '@/data/faq';
  * Rendered once on the home page. Add a social profile to SAME_AS only when the account is real and active.
  */
 const SITE = 'https://www.kobocent.com';
-const SAME_AS = ['https://t.me/kobocentbot'];
+const SAME_AS = SOCIAL.map((s) => s.href);   // src/data/social.ts: live, confirmed accounts only
 
 export function SiteSchema() {
   const org = {

@@ -1,6 +1,14 @@
 import Link from 'next/link';
 import { LogoLockup } from '@/components/ui/Logo';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { SOCIAL } from '@/data/social';
+
+// Platform glyphs, drawn at 18px in the current text colour.
+const ICON: Record<string, string> = {
+  X: 'M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.7H5.58l11.09 14.5z',
+  YouTube: 'M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z',
+  Telegram: 'M21.9 4.3 18.7 19.4c-.24 1.06-.87 1.32-1.76.82l-4.86-3.58-2.35 2.26c-.26.26-.48.48-.98.48l.35-4.96 9.03-8.16c.39-.35-.09-.54-.61-.2L6.36 13.07 1.56 11.57c-1.04-.33-1.06-1.04.22-1.54L20.54 2.8c.87-.32 1.63.2 1.36 1.5z',
+};
 
 const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT || 'kobocentbot';
 
@@ -48,6 +56,16 @@ export function Footer() {
               borders, pay bills, withdraw to any bank, trade and earn — in one account.
             </p>
             <p className="mt-3 text-[12.5px] muted max-w-[300px]">Multichain, powered by stablecoins.</p>
+            <ul className="mt-5 flex gap-2" aria-label="Kobocent on social media">
+              {SOCIAL.map((p) => (
+                <li key={p.name}>
+                  <a href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Kobocent on ${p.name} (${p.handle})`}
+                     className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-cream-border dark:border-night-border muted hover:text-terracotta hover:border-terracotta transition-colors">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d={ICON[p.name]} /></svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
             <div className="mt-5"><ThemeToggle /></div>
           </div>
 
