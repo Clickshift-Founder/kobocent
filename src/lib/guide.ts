@@ -125,9 +125,9 @@ export interface Tip { key: string; version: number; title: string; intro: strin
 
 /** First-visit tips, matched by route (longest prefix wins). */
 export const TIPS: Array<{ route: string } & Tip> = [
-  { route: '/app/add-money', key: 'add-money', version: 1, title: 'Adding money',
+  { route: '/app/add-money', key: 'add-money', version: 2, title: 'Adding money',
     intro: 'Bring money into Kobocent — naira from your bank, or crypto from another wallet.',
-    steps: ['Bank transfer: verify your BVN or NIN once to get your own account number.', 'Send any amount from your bank app to that number. We notice it and credit USDC, usually within minutes.', 'Crypto: switch to the Crypto tab, copy the address for the right network, and send from your wallet or exchange.'],
+    steps: ['Bank transfer: verify your BVN or NIN once to get your own account number.', 'Send any amount from your bank app to that number. We notice it and credit USDC, usually within minutes.', 'Crypto: switch to the Crypto tab. Copy the address for the right network, or let the sender scan its QR code. Tap the QR to show it full screen, or save it as an image.'],
     good: ['The estimate uses today’s rate; your USDC is priced when the transfer arrives.', 'Always match the network: Solana address for Solana, 0x address for Ethereum, BNB Chain, Polygon and Arbitrum.'] },
   { route: '/app/send-wallet', key: 'send-wallet', version: 1, title: 'Sending to a wallet',
     intro: 'Send crypto to any wallet or exchange.',
@@ -199,6 +199,16 @@ export function tipFor(pathname: string): (Tip & { route: string }) | null {
 // Bump `version` to show an updated announcement again.
 export interface Announcement { key: string; version: number; eyebrow: string; title: string; body: string; bullets: string[]; cta: { label: string; href: string } }
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    key: 'wallet-qr', version: 1, eyebrow: 'New', title: 'Get paid with a scan',
+    body: 'Your wallet addresses now have QR codes. Anyone can scan one with their wallet or exchange app and send to you, with no copying and pasting long addresses.',
+    bullets: [
+      'One QR for Solana (USDC, USDT, SOL) and one for Ethereum, BNB Chain, Polygon, Arbitrum and Robinhood Chain.',
+      'Tap the code to show it full screen, ready to hold up.',
+      'Save or share it as an image for your status, a flyer or a slide.',
+    ],
+    cta: { label: 'Show my QR codes', href: '/app/add-money?tab=crypto' },
+  },
   {
     key: 'move-wallet', version: 1, eyebrow: 'New', title: 'If your phrase leaks, move',
     body: 'Think your recovery phrase got out? You can now get brand new keys, and your money moves there by itself.',

@@ -1,6 +1,7 @@
 'use client';
 import { ErrorNote } from '@/components/app/ErrorNote';
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { prefill, digitsOf, amountOf } from '@/lib/prefill';
 import Link from 'next/link';
 import { kc, KcError, usd, naira, BOT_URL } from '@/lib/kc';
 import { PageHeader } from '@/components/app/PageHeader';
@@ -85,6 +86,9 @@ export default function BillsPage() {
       else setError(e instanceof Error ? e.message : 'Could not load bills');
     });
     kc<Recents>('bills/recent').then(setRecent).catch(() => setRecent(null));
+    // Opened by Kobo Pal with the details filled in (?tab=…): src/lib/prefill.ts
+    const t = prefill().get('tab');
+    if (t === 'airtime' || t === 'electricity' || t === 'data' || t === 'cable') setTab(t);
   }, []);
 
   const started = (id: string) => { store(JOB_KEY, id); setJobId(id); };
@@ -274,6 +278,7 @@ function Airtime({ services, recent, onStarted }: { services: Service[]; recent:
   const [detected, setDetected] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [review, setReview] = useState(false);
+  useEffect(() => { const p = prefill(); if (p.get('tab') !== 'airtime') return; if (p.get('phone')) setPhone(digitsOf(p.get('phone'))); if (p.get('amount')) setAmount(amountOf(p.get('amount'))); }, []);
   const digits = phone.replace(/\D/g, '');
   const service = services.find(s => s.id === network) || null;
   const amountNgn = Number(amount) || 0;
@@ -377,6 +382,20 @@ function Electricity({ cat, recent, onStarted }: { cat: Catalog['electricity']; 
   useEffect(() => {
     if (autoCheck.current && service && meter.length >= 10) { autoCheck.current = false; check(service, meter); }
   }, [service, meter]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened by Kobo Pal: meter, amount and the electricity company filled in; the meter is checked as if picked from Recent.
+  useEffect(() => {
+    const p = prefill();
+    if (p.get('tab') !== 'electricity') return;
+    const kind = p.get('meterType') === 'postpaid' ? 'postpaid' : 'prepaid';
+    setType(kind);
+    if (p.get('meter')) setMeter(digitsOf(p.get('meter'), 20));
+    if (p.get('amount')) setAmount(amountOf(p.get('amount')));
+    const disco = String(p.get('disco') || '').trim().toLowerCase();
+    if (disco) {
+      const hit = cat[kind].filter(x => x.name.toLowerCase().includes(disco) || x.id.toLowerCase().includes(disco));
+      if (hit.length === 1) { setService(hit[0]); autoCheck.current = true; } else setQ(disco);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function check(svc: Service | null = service, m: string = meter) {
     if (!svc) return;
@@ -561,6 +580,7 @@ function Data({ services, recent, onStarted }: { services: Service[]; recent: Re
   const [detected, setDetected] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [review, setReview] = useState(false);
+  useEffect(() => { const p = prefill(); if (p.get('tab') === 'data' && p.get('phone')) setPhone(digitsOf(p.get('phone'))); }, []);
   const digits = phone.replace(/\D/g, '');
   const { plans, err: pErr } = usePlans(serviceId);
   const { quote, err, busy } = useQuote(plan ? serviceId : null, plan?.amountNgn || 0, 0);
@@ -643,6 +663,15 @@ function Cable({ services, recent, onStarted }: { services: Service[]; recent: R
   useEffect(() => {
     if (autoCheck.current && service && card.length >= 8) { autoCheck.current = false; check(service, card); }
   }, [service, card]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened by Kobo Pal: smartcard and provider filled in and checked; the user picks the package.
+  useEffect(() => {
+    const p = prefill();
+    if (p.get('tab') !== 'cable') return;
+    if (p.get('card')) setCard(digitsOf(p.get('card'), 20));
+    const prov = String(p.get('provider') || '').trim().toLowerCase();
+    const hit = prov ? services.filter(x => x.name.toLowerCase().includes(prov) || x.id.toLowerCase().includes(prov)) : [];
+    if (hit.length === 1) { setService(hit[0]); if (p.get('card')) autoCheck.current = true; }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function check(svc: Service | null = service, c: string = card) {
     if (!svc) return;

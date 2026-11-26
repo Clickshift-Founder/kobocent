@@ -1,5 +1,6 @@
 'use client';
 import { ErrorNote } from '@/components/app/ErrorNote';
+import { prefill, amountOf } from '@/lib/prefill';
 import { AskPalButton } from '@/components/app/Pal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -243,6 +244,8 @@ function BankSetup({ current, onSaved, onCancel }: { current: Bank | null; onSav
 function AmountStep({ ov, onChangeBank, onStarted }: { ov: Overview; onChangeBank: () => void; onStarted: (jobId: string) => void }) {
   const bank = ov.bank!;
   const [raw, setRaw] = useState('');
+  // Opened by Kobo Pal (?amount=… in dollars): the amount filled in; review, PIN and hold-to-confirm as always.
+  useEffect(() => { const a = amountOf(prefill().get('amount')); if (a) setRaw(a); }, []);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [qErr, setQErr] = useState('');
   const [serverMax, setServerMax] = useState<number | null>(null);

@@ -9,6 +9,10 @@ import { IconCheck, IconChevron, IconPlus, IconSend } from '@/components/app/Ico
 import { newKey, store, read, initials, useCountUp, HoldToConfirm, Outcome } from '@/components/app/money';
 import { usePayFrom, PayFromPicker, fundingLines, coinAmount, type Funding, type JobFunding } from '@/components/app/PayFrom';
 import { CashbackToggle, cashbackOff, type CashbackOffer } from '@/components/app/CashbackToggle';
+import { prefill, digitsOf, amountOf } from '@/lib/prefill';
+
+// Kobo Pal says "GTBank", the bank list says "Guaranty Trust Bank": what to search for.
+const BANK_SEARCH: Record<string, string> = { gtbank: 'guaranty', gtb: 'guaranty', 'guaranty trust': 'guaranty', uba: 'united bank', fcmb: 'first city', 'first bank': 'first bank', firstbank: 'first bank', fidelity: 'fidelity', stanbic: 'stanbic', opay: 'opay', palmpay: 'palmpay', kuda: 'kuda', moniepoint: 'moniepoint', access: 'access', zenith: 'zenith', wema: 'wema', sterling: 'sterling', union: 'union', ecobank: 'ecobank', polaris: 'polaris', keystone: 'keystone' };
 
 /**
  * Send to bank — pay anyone in Nigeria from any balance (Solana USDC/USDT, SOL, or USDT/USDC/ETH/BNB/POL on
@@ -37,7 +41,12 @@ export default function SendPage() {
   useEffect(() => {
     const saved = read(JOB_KEY);
     if (saved) setJobId(saved);
-    kc<{ recipients: Recipient[] }>('send').then(r => setRecipients(r.recipients)).catch(e => {
+    kc<{ recipients: Recipient[] }>('send').then(r => {
+      setRecipients(r.recipients);
+      // Opened by Kobo Pal (?acct=…&bank=…&amount=…): a saved recipient goes straight to the amount, a new one to the bank check.
+      const acct = digitsOf(prefill().get('acct'), 10);
+      if (acct.length === 10) { const hit = r.recipients.find(x => x.accountNumber === acct); if (hit) setTo(hit); else setAdding(true); }
+    }).catch(e => {
       if (e instanceof KcError && e.status === 409) setNeedsLink(true);
       else setError(e instanceof Error ? e.message : 'Could not load');
     });
@@ -98,7 +107,20 @@ function NewRecipient({ onPick, onCancel }: { onPick: (r: Recipient) => void; on
   const [checking, setChecking] = useState(false);
   const [err, setErr] = useState('');
 
-  useEffect(() => { kc<{ banks: Bank[] }>('withdraw/banks').then(r => setBanks(r.banks)).catch(() => setBanks([])); }, []);
+  useEffect(() => {
+    kc<{ banks: Bank[] }>('withdraw/banks').then(r => {
+      setBanks(r.banks);
+      // Kobo Pal: account number filled in, the bank picked when the name matches exactly one; the bank still returns the name.
+      const p = prefill();
+      const acctP = digitsOf(p.get('acct'), 10);
+      if (acctP.length === 10) setAcct(acctP);
+      const said = String(p.get('bank') || '').trim().toLowerCase();
+      if (!said) return;
+      const term = BANK_SEARCH[said] || said;
+      const hits = r.banks.filter(b => b.name.toLowerCase().includes(term));
+      if (hits.length === 1) setBank(hits[0]); else setQ(term);
+    }).catch(() => setBanks([]));
+  }, []);
   useEffect(() => {
     setName(null); setErr('');
     if (!bank || acct.length !== 10) return;
@@ -177,6 +199,7 @@ function showNgn(s: string) {
 
 function Amount({ to, onBack, onStarted }: { to: Recipient; onBack: () => void; onStarted: (id: string) => void }) {
   const [ngn, setNgn] = useState('');   // digits with up to 2 decimals (kobo), e.g. "1365.43"
+  useEffect(() => { const p = prefill(); if (digitsOf(p.get('acct'), 10) === to.accountNumber && p.get('amount')) setNgn(amountOf(p.get('amount'))); }, [to.accountNumber]);
   const [note, setNote] = useState('');
   const [quote, setQuote] = useState<Quote | null>(null);
   const [qErr, setQErr] = useState('');

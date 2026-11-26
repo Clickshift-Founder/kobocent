@@ -21,8 +21,11 @@ interface PalState { credit: number; creditPct: number; answersLeft: number; vip
 interface SupportCase { id: number; status: 'waiting' | 'active' | 'closed'; agentName: string | null; reason: string | null; closedBy: string | null; resolution: string | null; rating: number | null }
 interface SupportMsg { id: number; sender: 'user' | 'agent' | 'pal' | 'system'; agentName: string | null; body: string; at: number }
 interface PalLink { title: string; url: string }
-interface ChatMsg { id: string; from: 'user' | 'pal' | 'agent' | 'system'; text: string; name?: string | null; actions?: string[]; links?: PalLink[]; tier?: string }
-interface ChatRes { reply: string | null; tier: string; actions: string[]; links?: PalLink[]; caseId: number | null; routedToCase: boolean; credit: number | null; freeLeft: number | null; limited: string | null }
+// A payment Pal prepared from chat (2026-11-26, clickbot src/services/palPayments.js). It only opens the screen filled in.
+interface PalPayment { kind: 'withdraw' | 'send_bank' | 'airtime' | 'data' | 'electricity' | 'cable'; summary: string; amountNgn?: number | null; amountUsd?: number | null;
+  bank?: string | null; accountNumber?: string; phone?: string; network?: string | null; meter?: string; disco?: string | null; meterType?: string; smartcard?: string; provider?: string | null; plan?: string | null }
+interface ChatMsg { id: string; from: 'user' | 'pal' | 'agent' | 'system'; text: string; name?: string | null; actions?: string[]; links?: PalLink[]; payment?: PalPayment | null; tier?: string }
+interface ChatRes { reply: string | null; tier: string; actions: string[]; links?: PalLink[]; payment?: PalPayment | null; caseId: number | null; routedToCase: boolean; credit: number | null; freeLeft: number | null; limited: string | null }
 interface Job { id: string; status: 'running' | 'done'; result: null | { ok: boolean; code?: string; error?: string; amount?: number; creditAdded?: number; credit?: number; answersLeft?: number; signature?: string; explorerUrl?: string | null; paidFrom?: string } }
 
 const SCREENS: Record<string, { label: string; href: string; external?: boolean; protect?: ProtectAction }> = {
@@ -35,6 +38,19 @@ const SCREENS: Record<string, { label: string; href: string; external?: boolean;
   activity: { label: 'Activity', href: '/app/activity' }, rewards: { label: 'Rewards', href: '/app/rewards' },
   settings: { label: 'Settings', href: '/app/settings' }, telegram: { label: 'Open in Telegram', href: BOT_URL, external: true },
 };
+/** The screen that pays it, with the details filled in (src/lib/prefill.ts reads them). */
+function payHref(p: PalPayment): string {
+  const q = new URLSearchParams({ from: 'pal' });
+  const set = (k: string, v: unknown) => { if (v != null && v !== '') q.set(k, String(v)); };
+  if (p.kind === 'withdraw') { set('amount', p.amountUsd); return `/app/withdraw?${q}`; }
+  if (p.kind === 'send_bank') { set('acct', p.accountNumber); set('bank', p.bank); set('amount', p.amountNgn); return `/app/send?${q}`; }
+  set('tab', p.kind);
+  if (p.kind === 'airtime') { set('phone', p.phone); set('amount', p.amountNgn); }
+  if (p.kind === 'data') set('phone', p.phone);
+  if (p.kind === 'electricity') { set('meter', p.meter); set('disco', p.disco); set('meterType', p.meterType); set('amount', p.amountNgn); }
+  if (p.kind === 'cable') { set('card', p.smartcard); set('provider', p.provider); }
+  return `/app/bills?${q}`;
+}
 const STARTERS = ['What can you do for me?', 'How do I pay electricity?', 'Best Earn plan for my idle cash?', 'Is my last payment done?'];
 const STORE = 'kc-pal-chat';
 const loadChat = (): ChatMsg[] => { try { return JSON.parse(sessionStorage.getItem(STORE) || '[]'); } catch { return []; } };
@@ -225,7 +241,7 @@ function PalPanel({ onClose, ask }: { onClose: () => void; ask?: string }) {
         mergeSupport(s);
       } else {
         const r = await kc<ChatRes>('pal/chat', { method: 'POST', body: { message: text } });
-        if (r.reply) push({ id: `p${Date.now()}`, from: 'pal', text: r.reply, actions: r.actions, links: r.links, tier: r.tier });
+        if (r.reply) push({ id: `p${Date.now()}`, from: 'pal', text: r.reply, actions: r.actions, links: r.links, payment: r.payment || null, tier: r.tier });
         if (r.caseId || r.routedToCase || r.tier === 'vip' || r.freeLeft != null) await load();
       }
     } catch (e) {
@@ -324,6 +340,15 @@ function PalPanel({ onClose, ask }: { onClose: () => void; ask?: string }) {
                             <span aria-hidden>📖</span><span>Read: {l.title}</span>
                           </a>
                         ))}
+                      </div>
+                    )}
+                    {/* A payment Pal prepared: opens the screen filled in; the user reviews, sees the name and confirms there. */}
+                    {i === msgs.length - 1 && m.payment && (
+                      <div className="mt-2 rounded-2xl border border-terracotta/40 bg-white dark:bg-night-card p-3.5">
+                        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-terracotta">Ready for you to check</p>
+                        <p className="mt-1 text-[15px] font-semibold text-ink dark:text-cream-warm">{m.payment.summary}</p>
+                        <p className="mt-1 text-[12.5px] muted">You’ll see the exact cost and the name before you pay. Nothing is paid until you confirm.</p>
+                        <button onClick={() => { onClose(); window.location.assign(payHref(m.payment!)); }} className="btn-primary w-full min-h-[48px] mt-3">Review and pay</button>
                       </div>
                     )}
                     {i === msgs.length - 1 && !!m.actions?.length && (
