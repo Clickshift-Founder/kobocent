@@ -30,7 +30,7 @@ export const VIDEOS: ProductVideo[] = [
   // The first three are the ones on the landing page.
   { file: 'pay-bills', title: 'Pay your light bill from your dollars', label: '💡 Pay a bill', category: 'Everyday payments', seconds: 30,
     caption: 'Meter checked by name, exact cost shown, hold to pay, token in seconds.' },
-  { file: 'withdraw', title: 'Withdraw to your bank in minutes', label: '🏦 Withdraw to bank', category: 'Everyday payments', seconds: 30,
+  { file: 'withdraw', title: 'Withdraw to your bank in seconds', label: '🏦 Withdraw to bank', category: 'Everyday payments', seconds: 30,
     caption: 'Type the amount, see the exact naira, check the name, hold to send.' },
   { file: 'kobo-pal', title: 'Just tell Kobo Pal', label: '✨ Kobo Pal', category: 'Kobo Pal and safety', seconds: 32,
     caption: 'Buy airtime by typing a sentence, ask a money question, freeze a lost phone.' },
@@ -41,7 +41,7 @@ export const VIDEOS: ProductVideo[] = [
     caption: 'Your two wallets: a Solana address for USDC, USDT and SOL, and one address for Ethereum, BNB Chain, Polygon, Arbitrum and Robinhood Chain. Once it lands you can pay, withdraw, trade or earn.',
     note: 'Always check the network before anyone sends.' },
   { file: 'get-paid-abroad', title: 'Get paid from abroad, withdraw to naira', label: '💼 Get paid from abroad', category: 'Getting started', seconds: 34,
-    caption: 'Copy your address for the invoice, your client pays in USDC or USDT, it lands in minutes, then withdraw to naira or keep the dollars.',
+    caption: 'Copy your address for the invoice, your client pays in USDC or USDT, it lands in seconds, then withdraw to naira or keep the dollars.',
     note: 'Always check the network before anyone sends.' },
   { file: 'statement', title: 'Your statement for visas, loans and accounting', label: '📄 Statement', category: 'Everyday payments', seconds: 32,
     caption: 'Open Activity, pick 7, 30 or 90 days or everything, tap Statement, and get a PDF laid out like a bank statement.' },

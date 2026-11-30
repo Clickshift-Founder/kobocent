@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { kc, loadProfile, saveProfile, referralLink, BOT, BOT_URL, type Account, type LocalProfile } from '@/lib/kc';
 import { Avatar, signOut } from '@/components/app/AppShell';
 import { CopyButton, Sheet } from '@/components/app/ui';
+import { LinkCommand } from '@/components/app/LinkCommand';
 import { TelegramLogin, type TelegramUser } from '@/components/app/TelegramLogin';
 import { IconShield, IconTelegram, IconLogout, IconChevron, IconEye, IconGift, IconBell, IconFace } from '@/components/app/Icons';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -124,10 +125,7 @@ export default function SettingsPage() {
               <>
                 <p className="text-[14.5px] text-ink dark:text-cream-warm">Connect Telegram so you never lose access to your wallet, and earn referral bonuses and $SHIFT points, with @{BOT} on the go.</p>
                 {linkCode ? (
-                  <div className="rounded-2xl bg-cream dark:bg-night p-4 text-center">
-                    <div className="font-mono text-[28px] tracking-[0.2em] font-semibold text-ink dark:text-cream-warm">{linkCode.code}</div>
-                    <p className="text-[13.5px] muted mt-2">Send <span className="font-mono">/link {linkCode.code}</span> to @{BOT} within 10 minutes. It works once.</p>
-                  </div>
+                  <LinkCommand code={linkCode.code} />
                 ) : (
                   <button onClick={makeLinkCode} className="btn-primary w-full">Get a link code</button>
                 )}

@@ -348,7 +348,7 @@ function PalPanel({ onClose, ask }: { onClose: () => void; ask?: string }) {
                         <p className="text-[11.5px] font-semibold uppercase tracking-wide text-terracotta">Ready for you to check</p>
                         <p className="mt-1 text-[15px] font-semibold text-ink dark:text-cream-warm">{m.payment.summary}</p>
                         <p className="mt-1 text-[12.5px] muted">You’ll see the exact cost and the name before you pay. Nothing is paid until you confirm.</p>
-                        <button onClick={() => { onClose(); window.location.assign(payHref(m.payment!)); }} className="btn-primary w-full min-h-[48px] mt-3">Review and pay</button>
+                        <button onClick={() => { leaving.current = true; window.location.assign(payHref(m.payment!)); }} className="btn-primary w-full min-h-[48px] mt-3">Review and pay</button>
                       </div>
                     )}
                     {i === msgs.length - 1 && !!m.actions?.length && (

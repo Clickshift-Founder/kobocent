@@ -28,7 +28,7 @@ export function Hero() {
           </h1>
 
           <p className="muted text-[17px] leading-[1.75] max-w-[520px] mb-9">
-            Buy stablecoins with your local currency. Send money to another country in minutes.
+            Buy stablecoins with your local currency. Send money to another country in seconds.
             Pay bills, send to any bank and withdraw — from whatever you hold, on any of six chains.
             Trade, earn up to 14% on what sits still, and get money back on every payment.
             One account — on Telegram or on the web.

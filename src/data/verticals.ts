@@ -23,8 +23,8 @@ export const VERTICALS: Vertical[] = [
       'Buy stablecoins with your local currency, send value across borders, pay bills at home, or withdraw straight to a bank account. No P2P traders, no exchange account, no waiting days.',
     features: [
       { title: 'Buy stablecoins with local currency', body: 'Fund with Naira today — Dollars, Pounds and Kenyan Shillings coming next. Money lands as USDC you can actually use.' },
-      { title: 'Send across borders', body: 'Move value to someone in another country in minutes. They receive what you sent, not what a middleman decided to leave.' },
-      { title: 'Withdraw to any bank', body: 'Cash out to 200+ Nigerian banks. Settlement in minutes, not days. No P2P counterparty risk.' },
+      { title: 'Send across borders', body: 'Move value to someone in another country in seconds. They receive what you sent, not what a middleman decided to leave.' },
+      { title: 'Withdraw to any bank', body: 'Cash out to 200+ Nigerian banks. Settlement in seconds, not days. No P2P counterparty risk.' },
       { title: 'Pay bills directly', body: 'Electricity, airtime, data, cable TV — paid from your stablecoin balance. Meter tokens arrive instantly.' },
       { title: 'Type it in plain words', body: '"Send 5000 to GTBank 0123456789" — Kobocent reads the intent, verifies the account name, and executes.' },
       { title: 'Pay from any chain', body: 'USDC, USDT, SOL, ETH, BNB or POL on any of six chains — or split one payment across up to three balances. No swapping, no bridging first.' },

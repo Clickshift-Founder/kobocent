@@ -385,7 +385,7 @@ function AmountStep({ ov, onChangeBank, onStarted }: { ov: Overview; onChangeBan
                   <dt className="text-cream/70">Paid from</dt><dd className="text-right font-mono">{paidFrom}</dd>
                   <dt className="text-cream/70">Network fee</dt><dd className="text-right">{feeLine}</dd>
                 </>)}
-                {!quote.payoutLow && <><dt className="text-cream/70">Arrives</dt><dd className="text-right">{quote.funding?.eta && quote.funding.eta !== 'seconds' ? `Confirms on ${quote.funding.chainLabel} in ${quote.funding.eta}, then minutes` : 'Usually within minutes'}</dd></>}
+                {!quote.payoutLow && <><dt className="text-cream/70">Arrives</dt><dd className="text-right">{quote.funding?.eta && quote.funding.eta !== 'seconds' ? `Confirms on ${quote.funding.chainLabel} in ${quote.funding.eta}, then seconds` : 'Usually in seconds'}</dd></>}
               </dl>
             )}
           </div>
@@ -437,7 +437,7 @@ function AmountStep({ ov, onChangeBank, onStarted }: { ov: Overview; onChangeBan
 const STEPS = [
   { key: 'sending', title: 'Securing your funds', sub: 'Moving them to Kobocent on-chain' },
   { key: 'payout', title: 'Sending naira', sub: 'Paying out to your bank' },
-  { key: 'done', title: 'On its way', sub: 'Your bank credits you, usually within minutes' },
+  { key: 'done', title: 'On its way', sub: 'Your bank credits you, usually in seconds' },
 ];
 function stepIndex(stage: string) {
   if (stage === 'done') return 3;
@@ -484,7 +484,7 @@ function Progress({ jobId, bankName, onFinish }: { jobId: string; bankName: stri
     if (r.ok) {
       return (
         <Outcome tone="success" title={`${naira(r.payoutNgn)} is on its way`}
-          body={`We’ve sent it to ${bankName}${r.funding ? `, paid from ${r.funding.label}` : ''}.${r.cashbackUsd ? ` Your cashback paid ${usd(r.cashbackUsd)} of the fee.` : ''} It usually arrives within minutes, and this withdrawal earns new cashback for next time.`}
+          body={`We’ve sent it to ${bankName}${r.funding ? `, paid from ${r.funding.label}` : ''}.${r.cashbackUsd ? ` Your cashback paid ${usd(r.cashbackUsd)} of the fee.` : ''} It usually arrives in seconds, and this withdrawal earns new cashback for next time.`}
           reference={r.reference} signature={r.funding ? null : r.signature}
           actions={<>
             <Link href="/app" onClick={() => onFinish(false)} className="btn-primary w-full">Done</Link>

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { LinkCommand } from '@/components/app/LinkCommand';
 import { kc, KcError, BOT, type Account } from '@/lib/kc';
 import { isIOSApp } from '@/lib/platform';
 import { IconCheck, IconGift, IconTelegram, IconShield } from './Icons';
@@ -64,7 +65,8 @@ export function ConnectTelegram({ onLinked, onLater }: { onLinked: () => void; o
         : code ? (
           <>
             <a href={`https://t.me/${BOT}?start=link_${code}`} target="_blank" rel="noopener noreferrer" className="btn-primary w-full inline-flex items-center justify-center gap-2"><IconTelegram />Connect Telegram</a>
-            <p className="text-center text-[12.5px] muted">Opens @{BOT} — tap <b>Start</b> and you’re connected. No Telegram app here? Send <span className="font-mono">/link {code}</span> to @{BOT} within 10 minutes.</p>
+            <p className="text-center text-[12.5px] muted">Opens @{BOT}: tap <b>Start</b> and you’re connected. Telegram on another device? Copy this and send it to @{BOT}:</p>
+            <LinkCommand code={code} />
           </>
         ) : <div className="h-12 rounded-full bg-cream-warm dark:bg-night animate-pulse" />}
       <button onClick={onLater} className="block w-full text-center text-[14px] muted min-h-[44px]">Later</button>

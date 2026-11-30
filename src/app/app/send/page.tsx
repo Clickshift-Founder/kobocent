@@ -62,7 +62,7 @@ export default function SendPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Send to bank" subtitle="Pay anyone in Nigeria from your USDC or USDT — they receive naira, usually in minutes." />
+      <PageHeader title="Send to bank" subtitle="Pay anyone in Nigeria from your USDC or USDT — they receive naira, usually in seconds." />
       {jobId ? (
         <Progress jobId={jobId} onFinish={() => { store(JOB_KEY, null); setJobId(null); setTo(null); }} />
       ) : error ? (
@@ -331,7 +331,7 @@ function Progress({ jobId, onFinish }: { jobId: string; onFinish: () => void }) 
   const r = job?.result;
   if (job?.status === 'done' && r) {
     if (r.ok && r.delayNote) return <Outcome tone="info" title="We’ve got your payment" body={r.delayNote} reference={r.reference} actions={<><Link href="/app/activity" onClick={onFinish} className="btn-primary w-full">View activity</Link><Link href="/app" onClick={onFinish} className="btn-ghost w-full">Done</Link></>} />;
-    if (r.ok) return <Outcome tone="success" title={`${nairaKobo(r.amountNgn)} is on its way`} body={`To ${r.recipientName || 'your recipient'}${r.recipientBank ? ` at ${r.recipientBank}` : ''}${r.funding ? `, paid from ${r.funding.label}` : ''}. Usually arrives within minutes. Get the receipt below to share as proof — it’s ready the moment the bank confirms.`} reference={r.reference} actions={<>{r.reference && <ReceiptButton reference={r.reference} kind="bill" wait className="btn-primary w-full" />}<Link href="/app" onClick={onFinish} className="btn-ghost w-full">Done</Link><button onClick={onFinish} className="block w-full text-center text-[14px] font-semibold text-terracotta min-h-[44px]">Send another</button></>} />;
+    if (r.ok) return <Outcome tone="success" title={`${nairaKobo(r.amountNgn)} is on its way`} body={`To ${r.recipientName || 'your recipient'}${r.recipientBank ? ` at ${r.recipientBank}` : ''}${r.funding ? `, paid from ${r.funding.label}` : ''}. Usually arrives in seconds. Get the receipt below to share as proof — it’s ready the moment the bank confirms.`} reference={r.reference} actions={<>{r.reference && <ReceiptButton reference={r.reference} kind="bill" wait className="btn-primary w-full" />}<Link href="/app" onClick={onFinish} className="btn-ghost w-full">Done</Link><button onClick={onFinish} className="block w-full text-center text-[14px] font-semibold text-terracotta min-h-[44px]">Send another</button></>} />;
     if (r.code === 'OUTCOME_UNKNOWN') return <Outcome tone="warn" title="Being confirmed" body="Please don’t send again. We’re confirming the payment and will complete it or refund you — you’ll hear from us on Telegram." reference={r.reference} actions={<button onClick={onFinish} className="btn-primary w-full">Got it</button>} />;
     const nothingMoved = ['INSUFFICIENT', 'BAD_ACCOUNT', 'IN_PROGRESS', 'BELOW_MIN', 'ABOVE_LIMIT'].includes(r.code || '');
     return <Outcome tone="error" title={nothingMoved ? 'Nothing was sent' : 'The payment didn’t go through'} body={`${r.error ? `${r.error}. ` : ''}${nothingMoved ? 'No money left your wallet.' : 'If any money left your wallet, our team has already been alerted and will refund it.'}`} reference={r.reference} actions={<><button onClick={onFinish} className="btn-primary w-full">Try again</button>{!nothingMoved && <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">Email support</a>}</>} />;

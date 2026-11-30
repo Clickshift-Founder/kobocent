@@ -8,6 +8,8 @@ import { IconChevron } from '@/components/app/Icons';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { BnbTradePanel, type Security } from '@/components/app/BnbTradePanel';
 import { BnbAutomationPanel } from '@/components/app/BnbAutomation';
+import { AutomateButton } from '@/components/app/AutomateButton';
+import type { Recommended } from '@/components/app/StrategyPanel';
 import { price, compact, signedUsd, pct, tokenAmount, PnlPill, pnlColor, TokenAvatar, readCache, writeCache } from '@/components/app/trade';
 
 /**
@@ -21,6 +23,7 @@ interface View {
   marketCapUsd?: number | null; liquidityUsd?: number | null; ageHours?: number | null; buys24h?: number | null; sells24h?: number | null;
   dex?: string; imageUrl?: string | null; security: Security; chartUrl?: string; explorerUrl: string; disclaimer?: string;
   position: { amount: number; valueUsd: number | null; entryPriceUsd: number | null; pnlUsd: number | null; pnlPct: number | null } | null;
+  recommended?: Recommended | null;
 }
 const V: Record<string, { label: string; color: string }> = { clear: { label: 'No major red flags', color: '#58834C' }, caution: { label: 'Some things to know', color: '#B68B2A' }, danger: { label: 'Danger — we won’t buy it', color: '#B84A40' } };
 const age = (h: number | null | undefined) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} days`);
@@ -85,6 +88,15 @@ export default function BnbTokenPage() {
           </>
         )}
       </section>
+
+      {/* One tap: take profit, stop loss and trailing as advised (user feedback 2026-11-30); never on a token the check flags as dangerous */}
+      {s.verdict !== 'danger' && t.recommended && (
+        <section className="surface rounded-3xl p-5">
+          <h2 className="font-semibold text-[16px] text-ink dark:text-cream-warm">Automate</h2>
+          <p className="text-[13px] muted mt-1 mb-3">Levels from the last 8 hours of price action: the stop sits under the recent low{t.recommended.riskReward ? `, the target aims for ${t.recommended.riskReward}× the risk` : ''}.</p>
+          <AutomateButton chain="bnb" token={t.address} symbol={t.symbol} held={!!p && p.amount > 0} protectedAlready={false} priceUsd={t.priceUsd} entryPriceUsd={p?.entryPriceUsd ?? null} recommended={t.recommended} onDone={load} />
+        </section>
+      )}
 
       <BnbTradePanel token={t.address} symbol={t.symbol} held={!!p && p.amount > 0} onDone={load} />
 

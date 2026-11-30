@@ -151,7 +151,7 @@ function GetAccount({ kyc, example, onReady }: { kyc: Kyc; example: Quote | null
         <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-terracotta/30 blur-2xl" aria-hidden="true" />
         <div className="relative">
           <div className="eyebrow !text-cream/60">Your own account number</div>
-          <h2 className="font-display text-[26px] font-bold leading-tight mt-1">Naira in, USDC out — in minutes</h2>
+          <h2 className="font-display text-[26px] font-bold leading-tight mt-1">Naira in, USDC out, in seconds</h2>
           <ol className="mt-4 space-y-2.5 text-[14.5px]">
             {['Get a permanent Nigerian account number', 'Transfer any amount from your bank app', 'USDC lands in your wallet, usually in 1–5 minutes'].map((t, i) => (
               <li key={t} className="flex items-center gap-3"><span className="grid place-items-center h-7 w-7 shrink-0 rounded-full bg-white/10 text-[13px] font-semibold">{i + 1}</span>{t}</li>

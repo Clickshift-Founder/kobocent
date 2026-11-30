@@ -51,7 +51,7 @@ export default function BridgePage() {
   const [opts, setOpts] = useState<Options | null>(null);
   const [error, setError] = useState('');
   const [needsLink, setNeedsLink] = useState(false);
-  const [dir, setDir] = useState<Dir>('in');
+  const [dir, setDir] = useState<Dir>('direct');   // chain to chain first (user feedback 2026-11-30)
   // in
   const [inChain, setInChain] = useState('ARBITRUM');
   const [inAsset, setInAsset] = useState('usdc_arb');
@@ -189,7 +189,7 @@ export default function BridgePage() {
         : !opts || !inC || !inA ? <div className="space-y-3"><Skeleton className="h-12" /><Skeleton className="h-40" /><Skeleton className="h-28" /></div> : (
         <div className="space-y-4 animate-fade-up">
           <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-cream-warm dark:bg-night p-1">
-            {(['in', 'out', 'direct'] as Dir[]).map(d => (
+            {(['direct', 'in', 'out'] as Dir[]).map(d => (
               <button key={d} role="tab" aria-selected={dir === d} onClick={() => switchDir(d)} className={`min-h-[44px] rounded-xl text-[13.5px] font-semibold ${dir === d ? 'bg-white dark:bg-night-card text-terracotta shadow-sm' : 'muted'}`}>{d === 'in' ? 'Bridge in' : d === 'out' ? 'Bridge out' : 'Chain to chain'}</button>
             ))}
           </div>
@@ -197,6 +197,7 @@ export default function BridgePage() {
           {dir === 'direct' ? (
             <>
               <p className="text-[13.5px] muted px-1">Move straight between any of our six chains in one step, like SOL on Solana to USDT on BNB Chain.</p>
+              <BridgeExample mode="direct" />
               <section className="relative">
                 <div className="surface rounded-3xl p-5">
                   <div className="flex items-center justify-between text-[13px] muted"><span>From · {inC.key === 'SOLANA' ? 'your wallet' : 'your 0x wallet'}</span>
@@ -229,7 +230,7 @@ export default function BridgePage() {
           ) : dir === 'in' ? (
             <>
               <p className="text-[13.5px] muted px-1">Move USDT, USDC, ETH, BNB and more from another chain to USDC on Solana.</p>
-              <BridgeExample />
+              <BridgeExample mode="in" />
               {noInBalances && (
                 <div className="rounded-2xl p-4 text-[13.5px]" style={{ background: '#C1502E12' }}>
                   Nothing to bridge in yet. Receive ETH, BNB, MATIC, USDC or USDT to your 0x address first — <Link href="/app/add-money?tab=crypto" className="font-semibold text-terracotta">Add money → Crypto</Link>.
@@ -256,7 +257,7 @@ export default function BridgePage() {
           ) : (
             <>
               <p className="text-[13.5px] muted px-1">Move your USDC on Solana to any of our other chains: Ethereum, BNB Chain, Polygon, Arbitrum or Robinhood Chain.</p>
-              <BridgeExample />
+              <BridgeExample mode="out" />
               <section className="relative">
                 <div className="surface rounded-3xl p-5">
                   <div className="flex items-center justify-between text-[13px] muted"><span>From · your USDC on Solana</span>
@@ -417,12 +418,18 @@ function StatusPill({ s }: { s: string }) {
   return <span className="text-[12px] font-semibold rounded-full px-2.5 py-1" style={{ background: `${color}1F`, color }}>{label}</span>;
 }
 
-/** Worked example (founder, 2026-11-03), now pointing at the direct route. */
-function BridgeExample() {
+/** One worked example per tab, each true to what that tab does (user feedback 2026-11-30). */
+const EXAMPLES: Record<Dir, { title: string; body: string }> = {
+  direct: { title: 'Example: ETH on Robinhood Chain to USDT on BNB Chain', body: 'Pick your ETH on Robinhood Chain, then pick USDT on BNB Chain as what arrives. It goes straight there in one step, to your own 0x wallet or any address you paste.' },
+  in: { title: 'Example: USDT on BNB Chain to USDC on Solana', body: 'Got paid in USDT on BNB Chain? Pick it here. It arrives as USDC in your Kobocent wallet on Solana, ready for bills, bank transfers and withdrawals.' },
+  out: { title: 'Example: USDC on Solana to USDC on Arbitrum', body: 'An exchange or a client only takes Arbitrum? Pick USDC on Arbitrum and paste their address, or keep it in your own 0x wallet.' },
+};
+function BridgeExample({ mode }: { mode: Dir }) {
+  const e = EXAMPLES[mode];
   return (
     <details className="rounded-2xl bg-cream-warm dark:bg-night px-4 py-3 text-[13.5px]">
-      <summary className="font-semibold text-ink dark:text-cream-warm cursor-pointer min-h-[28px]">Example: Robinhood Chain to BNB Chain</summary>
-      <p className="mt-2 muted">Use <b>Chain to chain</b>: pick your ETH on Robinhood Chain, pick what should arrive on BNB Chain, and it goes straight there in one step.</p>
+      <summary className="font-semibold text-ink dark:text-cream-warm cursor-pointer min-h-[28px]">{e.title}</summary>
+      <p className="mt-2 muted">{e.body}</p>
     </details>
   );
 }

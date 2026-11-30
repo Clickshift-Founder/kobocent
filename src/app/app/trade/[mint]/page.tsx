@@ -9,6 +9,7 @@ import { IconShield, IconChevron } from '@/components/app/Icons';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { TradePanel } from '@/components/app/TradePanel';
 import { StrategyPanel, type Recommended } from '@/components/app/StrategyPanel';
+import { AutomateButton } from '@/components/app/AutomateButton';
 import { type Position, type TradeHome, type Pick, price, compact, signedUsd, pct, tokenAmount, PnlPill, pnlColor, TokenAvatar, ScoreGauge, readCache, writeCache } from '@/components/app/trade';
 
 /**
@@ -162,6 +163,8 @@ export default function TokenPage() {
               {t.recommended.waitForPullback ? <span className="block mt-1" style={{ color: '#B68B2A' }}>Stretched above its recent average — a better entry may come on a pull-back near {price(t.recommended.entryPrice)}.</span> : null}
             </p>
           )}
+          {/* One tap: take profit, stop loss and trailing as advised (user feedback 2026-11-30) */}
+          <div className="mt-4"><AutomateButton chain="sol" token={t.mint} symbol={t.symbol} held={!!p} protectedAlready={!!p?.protection} priceUsd={t.priceUsd ?? null} entryPriceUsd={p?.entryPriceUsd ?? null} recommended={t.recommended ?? null} onDone={load} /></div>
           <p className="text-[12px] muted mt-4">{t.disclaimer}</p>
         </section>
       )}

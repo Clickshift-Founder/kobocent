@@ -9,12 +9,14 @@ import { useLiveRefresh } from '@/lib/useLiveRefresh';
 
 interface Climb { bills15Usd: number; withdrawals30Usd: number; trades0_1Sol: number; stakes50Usd: number }
 interface Earned {
-  cashback: { paidUsd: number; pendingUsd: number; count: number; spendableUsd?: number; usedUsd?: number };
+  cashback: { paidUsd: number; pendingUsd: number; count: number; spendableUsd?: number; usedUsd?: number; earnedUsd?: number; earnedCount?: number };
   referral: { paidUsd: number; pendingUsd: number; count: number; paidSol: number; paidSolUsd: number | null; friends: number };
   totalPaidUsd: number;
-  recent: Array<{ kind: 'cashback' | 'referral'; asset: string; amount: number; usd: number | null; at: number | null; signature: string | null }>;
+  totalEarnedUsd?: number;
+  recent: Array<{ kind: 'cashback' | 'cashback_used' | 'referral'; asset: string; amount: number; usd: number | null; at: number | null; signature: string | null }>;
 }
 interface Standing {
+  inviteLink?: string | null;
   tgeTarget: string;
   participants: number;
   updatesEveryHours: number;
@@ -142,19 +144,34 @@ export default function RewardsPage() {
         <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-44" /><Skeleton className="h-28" /><Skeleton className="h-64" /></div>
       ) : (
         <>
+          {/* Your invite link, always at the top (user feedback 2026-11-30). Not inside the iOS app (store rules). */}
+          {(data.inviteLink || ref) && !isIOSApp() && (
+            <section className="surface rounded-3xl p-5">
+              <div className="flex items-center gap-2 text-terracotta"><IconGift size={18} /><span className="text-[13px] font-semibold uppercase tracking-wide">Your invite link</span></div>
+              <p className="mt-2 font-mono text-[14px] break-all text-ink dark:text-cream-warm select-all">{data.inviteLink || ref}</p>
+              <p className="mt-1 text-[13px] muted">Friends who join with it earn you $SHIFT points and 20% of the fees they pay.</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <CopyButton value={(data.inviteLink || ref)!} label="Copy invite link" />
+                <button onClick={() => { const l = data.inviteLink || ref; if (l && navigator.share) navigator.share({ title: 'Join me on Kobocent', text: 'Spend, send and earn with digital dollars:', url: l }).catch(() => {}); }}
+                  className="inline-flex items-center rounded-xl px-4 min-h-[44px] text-[14px] font-medium muted hover:text-terracotta">Share</button>
+              </div>
+            </section>
+          )}
+
           {/* What you've earned */}
           {earned && (
             <section className="space-y-3">
               <div className="rounded-3xl bg-terracotta text-white p-6 shadow-card">
-                <div className="text-white/80 text-[13.5px] font-medium">Paid to your wallet so far</div>
-                <div className="font-display font-bold text-[40px] leading-tight mt-1">{money(earned.totalPaidUsd)}</div>
+                <div className="text-white/80 text-[13.5px] font-medium">Earned so far</div>
+                <div className="font-display font-bold text-[40px] leading-tight mt-1">{money(earned.totalEarnedUsd ?? earned.totalPaidUsd)}</div>
                 <div className="text-white/85 text-[13.5px] mt-1">Cashback + referral commission{earned.referral.paidSol > 0 ? ` (incl. ${amount(earned.referral.paidSol, 5)} SOL)` : ''}</div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="surface rounded-2xl p-4">
                   <div className="flex items-center gap-2 text-terracotta"><IconGift size={18} /><span className="text-[13px] font-semibold uppercase tracking-wide">Cashback</span></div>
                   <div className="font-mono text-[20px] font-semibold text-ink dark:text-cream-warm mt-2">{money(earned.cashback.spendableUsd ?? 0)}</div>
-                  <div className="text-[12.5px] muted">To spend at checkout — switch on “Use cashback” when you review a payment{earned.cashback.usedUsd ? ` · ${money(earned.cashback.usedUsd)} used` : ''}{earned.cashback.paidUsd > 0 ? ` · ${money(earned.cashback.paidUsd)} paid out before` : ''}</div>
+                  <div className="text-[12.5px] muted">Left to spend at checkout (switch on “Use cashback” when you review a payment)</div>
+                  <div className="text-[12.5px] muted mt-1">Earned {money(Math.max(earned.cashback.earnedUsd ?? 0, earned.cashback.paidUsd))} · used {money(earned.cashback.usedUsd ?? 0)}{earned.cashback.paidUsd > 0 ? ` · ${money(earned.cashback.paidUsd)} paid out before` : ''}</div>
                 </div>
                 <div className="surface rounded-2xl p-4">
                   <div className="flex items-center gap-2 text-terracotta"><IconTrophy size={18} /><span className="text-[13px] font-semibold uppercase tracking-wide">Referrals</span></div>
@@ -166,12 +183,12 @@ export default function RewardsPage() {
                 <ul className="surface rounded-2xl divide-y divide-cream-border dark:divide-night-border px-4">
                   {earned.recent.map((r, i) => (
                     <li key={`${r.signature || i}-${r.at}`} className="flex items-center gap-3 py-3">
-                      <span className="grid place-items-center h-10 w-10 rounded-xl bg-cream-warm dark:bg-night text-terracotta">{r.kind === 'cashback' ? <IconGift size={18} /> : <IconTrophy size={18} />}</span>
+                      <span className="grid place-items-center h-10 w-10 rounded-xl bg-cream-warm dark:bg-night text-terracotta">{r.kind === 'referral' ? <IconTrophy size={18} /> : <IconGift size={18} />}</span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[14.5px] font-medium text-ink dark:text-cream-warm">{r.kind === 'cashback' ? 'Cashback' : 'Referral commission'}</div>
+                        <div className="text-[14.5px] font-medium text-ink dark:text-cream-warm">{r.kind === 'cashback' ? 'Cashback earned' : r.kind === 'cashback_used' ? 'Cashback used at checkout' : 'Referral commission'}</div>
                         <div className="text-[12.5px] muted">{dayLabel(r.at)}{r.signature ? ' · ' : ''}{r.signature && <a href={`https://solscan.io/tx/${r.signature}`} target="_blank" rel="noopener noreferrer" className="underline">view</a>}</div>
                       </div>
-                      <div className="font-mono text-[14px] text-[#58834C]">+{amount(r.amount, r.asset === 'SOL' ? 5 : 4)} {r.asset}</div>
+                      <div className={`font-mono text-[14px] ${r.kind === 'cashback_used' ? 'muted' : 'text-[#58834C]'}`}>{r.kind === 'cashback_used' ? `−${money(r.amount)}` : `+${amount(r.amount, r.asset === 'SOL' ? 5 : 4)} ${r.asset}`}</div>
                     </li>
                   ))}
                 </ul>
@@ -288,7 +305,7 @@ export default function RewardsPage() {
 
           <section className="flex flex-col sm:flex-row gap-3">
             <a href={BOT_URL} target="_blank" rel="noopener noreferrer" className="btn-primary flex-1"><IconTelegram />Earn now on Telegram</a>
-            {ref && !isIOSApp() && <CopyButton value={ref} label="Copy invite link" />}
+            {(data.inviteLink || ref) && !isIOSApp() && <CopyButton value={(data.inviteLink || ref)!} label="Copy invite link" />}
           </section>
 
           <p className="text-[12.5px] muted leading-relaxed">
