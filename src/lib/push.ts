@@ -77,10 +77,19 @@ export async function pushState(): Promise<PushState> {
   return sub ? 'on' : 'off';
 }
 
+/** Rejects after `ms` with a message a person can act on, so a browser call that never answers can't freeze the switch
+ *  (2026-12-01: the Settings switch stayed greyed out and "did nothing" when the service worker never became ready). */
+export function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(msg)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
 /** Subscribe this device (permission already granted) and tell the backend. Safe to repeat: the backend upserts. */
 async function subscribeWeb(key: string): Promise<void> {
   const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('/sw.js'));
-  await navigator.serviceWorker.ready;
+  await withTimeout(navigator.serviceWorker.ready, 15_000, 'This browser didn’t finish setting up notifications. Reload the page and try again.');
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) as BufferSource });
   await kc('push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), standalone: isStandalone() } });
@@ -131,7 +140,12 @@ export async function enablePush(): Promise<PushState> {
   const key = await serverKey();
   if (!key) return 'off-server';
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
+  if (perm === 'denied') return 'denied';
+  // "default" right after asking = the browser didn't show its prompt (dismissed before, or Chrome's quiet mode), so
+  // the switch used to snap back with no word. Say what to do instead (2026-12-01).
+  if (perm !== 'granted') throw new Error(isStandalone()
+    ? 'Your phone didn’t show the permission prompt. Open your phone’s settings → Apps → Kobocent (or your browser) → Notifications, allow them, then try again.'
+    : 'Your browser didn’t show the permission prompt. Tap the icon left of the address bar → Notifications → Allow, then try again.');
   await subscribeWeb(key);
   return 'on';
 }
