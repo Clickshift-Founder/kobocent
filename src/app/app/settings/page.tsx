@@ -3,7 +3,9 @@ import { ErrorNote } from '@/components/app/ErrorNote';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { kc, loadProfile, saveProfile, referralLink, BOT, BOT_URL, type Account, type LocalProfile } from '@/lib/kc';
+import { kc, loadProfile, saveProfile, usd, BOT, BOT_URL, type Account, type LocalProfile } from '@/lib/kc';
+import { useInvite } from '@/lib/useInvite';
+import { isIOSApp } from '@/lib/platform';
 import { Avatar, signOut } from '@/components/app/AppShell';
 import { CopyButton, Sheet } from '@/components/app/ui';
 import { LinkCommand } from '@/components/app/LinkCommand';
@@ -100,7 +102,6 @@ export default function SettingsPage() {
     catch (e) { setLinkErr(e instanceof Error ? e.message : 'Could not create a code'); }
   }
 
-  const ref = referralLink(profile?.telegramId);
   const name = profile?.firstName || account?.displayName?.split(' ')[0] || null;
   const frozen = !!sec?.protection?.frozen;
   const twoSignIns = !!account?.telegramLinked && !!account?.googleLinked;
@@ -137,17 +138,7 @@ export default function SettingsPage() {
             <a href={BOT_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full"><IconTelegram />Open @{BOT}</a>
           </section>
         )}
-        {view === 'invite' && (
-          <section className="surface rounded-3xl p-5 space-y-3">
-            {ref ? (
-              <>
-                <div className="flex items-center gap-3"><IconGift className="text-terracotta" /><span className="font-medium text-ink dark:text-cream-warm">Earn 20% of your friends&apos; fees</span></div>
-                <div className="rounded-2xl bg-cream dark:bg-night px-4 py-3 font-mono text-[13.5px] break-all">{ref}</div>
-                <CopyButton value={ref} label="Copy my link" />
-              </>
-            ) : <p className="text-[14.5px] muted">Connect Telegram to get your invite link.</p>}
-          </section>
-        )}
+        {view === 'invite' && <InviteView />}
         {view === 'support' && (
           <section id="support" className="surface rounded-3xl p-5 space-y-4">
             <p className="text-[14.5px] text-ink dark:text-cream-warm">We’re here to help. Email us, or chat with someone from the team.</p>
@@ -239,6 +230,61 @@ export default function SettingsPage() {
 
       <RecoveryPhraseSheet open={phraseOpen} onClose={() => setPhraseOpen(false)} />
     </div>
+  );
+}
+
+/** Settings → Invite friends (2026-12-01): the link comes from the server, so a connected account always sees it, with
+ *  what referring has earned and how it works. Inside the iOS app the commission is left out (App Store 3.1.5(v)). */
+function InviteView() {
+  const inv = useInvite();
+  const ios = isIOSApp();
+  const r = inv.referrals;
+  const share = () => {
+    if (inv.link && navigator.share) navigator.share({ title: 'Join me on Kobocent', text: 'Hold digital dollars and spend them like local cash: bills, bank transfers and more, in seconds.', url: inv.link }).catch(() => {});
+  };
+  if (!inv.link) return (
+    <section className="surface rounded-3xl p-5">
+      <p className="text-[14.5px] muted">{inv.loading ? 'Getting your invite link…' : 'We couldn’t load your invite link. Check your connection and open this page again.'}</p>
+    </section>
+  );
+  return (
+    <>
+      <section className="surface rounded-3xl p-5 space-y-3">
+        <div className="flex items-center gap-3"><IconGift className="text-terracotta" /><span className="font-medium text-ink dark:text-cream-warm">{ios ? 'Invite friends to Kobocent' : 'Earn 20% of your friends’ fees, for as long as they use Kobocent'}</span></div>
+        <div className="rounded-2xl bg-cream dark:bg-night px-4 py-3 font-mono text-[13.5px] break-all select-all">{inv.link}</div>
+        <div className="grid grid-cols-2 gap-2">
+          <CopyButton value={inv.link} label="Copy my link" />
+          <button type="button" onClick={share} className="btn-primary min-h-[44px]">Share</button>
+        </div>
+      </section>
+
+      {r && (
+        <section className="surface rounded-3xl p-5">
+          <div className="eyebrow mb-3">Your referrals</div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-cream-warm dark:bg-night py-3"><div className="font-display font-bold text-[22px] text-ink dark:text-cream-warm">{r.invited.toLocaleString('en-US')}</div><div className="text-[12px] muted">invited</div></div>
+            <div className="rounded-2xl bg-cream-warm dark:bg-night py-3"><div className="font-display font-bold text-[22px] text-[#58834C]">{r.traded.toLocaleString('en-US')}</div><div className="text-[12px] muted">active</div></div>
+            {ios ? (
+              <div className="rounded-2xl bg-cream-warm dark:bg-night py-3"><div className="font-display font-bold text-[22px] text-terracotta">{r.pointsUnlocked.toLocaleString('en-US')}</div><div className="text-[12px] muted">points</div></div>
+            ) : (
+              <div className="rounded-2xl bg-cream-warm dark:bg-night py-3"><div className="font-display font-bold text-[22px] text-terracotta">{inv.earnedUsd != null ? usd(inv.earnedUsd) : '–'}</div><div className="text-[12px] muted">earned</div></div>
+            )}
+          </div>
+          {r.waiting > 0 && <p className="mt-3 text-[13.5px] muted">{r.waiting.toLocaleString('en-US')} {r.waiting === 1 ? 'friend hasn’t' : 'friends haven’t'} made a first payment yet. A nudge helps: their first bill, transfer or withdrawal unlocks {r.pointsToUnlock.toLocaleString('en-US')} $SHIFT points for you.</p>}
+          {!ios && (inv.pendingUsd || 0) > 0 && <p className="mt-1 text-[13.5px] muted">{usd(inv.pendingUsd || 0)} on its way to your wallet.</p>}
+        </section>
+      )}
+
+      <section className="surface rounded-3xl p-5">
+        <div className="eyebrow mb-3">How it works</div>
+        <ol className="space-y-2.5 text-[14px] text-ink dark:text-cream-warm list-decimal pl-5">
+          <li>Share your link. Friends open it in Telegram and join Kobocent; they can use the web app too, with the same account.</li>
+          <li>Each friend’s first payment, trade or withdrawal earns you {r ? r.pointsEach.toLocaleString('en-US') : 'bonus'} $SHIFT points (usage-reward points).</li>
+          {!ios && <li>You earn {r?.commissionPct ?? 20}% of the fees they pay on payments, bills, withdrawals, trades and staking, paid to your wallet, for as long as they use Kobocent.</li>}
+        </ol>
+        <Link href="/app/rewards" className="btn-ghost w-full mt-4">See all rewards</Link>
+      </section>
+    </>
   );
 }
 

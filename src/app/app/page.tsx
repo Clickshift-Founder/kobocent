@@ -3,13 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  kc, KcError, usd, amount, greeting, loadProfile, referralLink, BOT_URL, earnShown,
+  kc, KcError, usd, amount, greeting, loadProfile, BOT_URL, earnShown,
   type Balances, type History, type LocalProfile,
 } from '@/lib/kc';
 import { SectionTitle, Skeleton, Sheet, ActivityRow, EmptyState, CopyButton } from '@/components/app/ui';
 import { IconPlus, IconSend, IconBolt, IconBank, IconLeaf, IconBridge, IconChart, IconCard, IconEye, IconTelegram, IconGift, IconChevron, IconSwap, IconWallet, IconTrophy } from '@/components/app/Icons';
 import { InstallCard } from '@/components/app/InstallCard';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
+import { useInvite } from '@/lib/useInvite';
 
 // `href`: the action works on the web — open its screen instead of the Telegram sheet.
 type Action = { key: string; label: string; Icon: (p: { size?: number }) => React.JSX.Element; title: string; body: string; href?: string };
@@ -86,7 +87,7 @@ export default function HomePage() {
     return rows.filter(r => r.amount > 0).sort((a, b) => (b.usd || 0) - (a.usd || 0));
   }, [bal]);
 
-  const ref = referralLink(profile?.telegramId);
+  const ref = useInvite().link;
   const mask = (s: string) => (hidden ? '••••••' : s);
 
   if (needsLink) {
