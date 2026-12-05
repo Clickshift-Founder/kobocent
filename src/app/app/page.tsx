@@ -7,7 +7,7 @@ import {
   type Balances, type History, type LocalProfile,
 } from '@/lib/kc';
 import { SectionTitle, Skeleton, Sheet, ActivityRow, EmptyState, CopyButton } from '@/components/app/ui';
-import { IconPlus, IconSend, IconBolt, IconBank, IconLeaf, IconBridge, IconChart, IconCard, IconEye, IconTelegram, IconGift, IconChevron, IconSwap, IconWallet, IconTrophy } from '@/components/app/Icons';
+import { IconPlus, IconSend, IconBolt, IconBank, IconLeaf, IconBridge, IconChart, IconGlobe, IconCard, IconEye, IconTelegram, IconGift, IconChevron, IconSwap, IconWallet, IconTrophy } from '@/components/app/Icons';
 import { InstallCard } from '@/components/app/InstallCard';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { useInvite } from '@/lib/useInvite';
@@ -20,6 +20,7 @@ type Action = { key: string; label: string; Icon: (p: { size?: number }) => Reac
 const ACTIONS: Action[] = [
   { key: 'fund', label: 'Add money', Icon: IconPlus, title: 'Add money', body: 'Buy USDC with naira by bank transfer — it lands in your wallet in seconds. Or receive crypto to your addresses.', href: '/app/add-money' },
   { key: 'send', label: 'Send to bank', Icon: IconSend, title: 'Send to a bank account', body: 'Pay anyone in naira — type "send 5000 to GTBank 0123456789" or send a screenshot of their account details. Gasless, with a receipt and 0.2% cashback.', href: '/app/send' },
+  { key: 'abroad', label: 'Send abroad', Icon: IconGlobe, title: 'Send abroad', body: 'Pay suppliers and people in other countries from your USDC or USDT. They receive the exact amount you type.', href: '/app/abroad' },
   { key: 'wallet', label: 'Send to wallet', Icon: IconWallet, title: 'Send to another wallet', body: 'Send SOL, USDC, USDT, ETH, BNB or MATIC to any wallet or exchange — on Solana, Ethereum, BNB Chain, Polygon, Arbitrum or Robinhood Chain.', href: '/app/send-wallet' },
   { key: 'bills', label: 'Pay bills', Icon: IconBolt, title: 'Pay bills', body: 'Electricity, airtime, data and cable TV — paid from any balance on any chain. Type it, send a screenshot of the bill, or use a voice note.', href: '/app/bills' },
   { key: 'withdraw', label: 'Withdraw', Icon: IconBank, title: 'Withdraw to bank', body: 'Turn what you hold — USDC, USDT, SOL, ETH, BNB or POL on any chain — into naira in any Nigerian bank account, usually in seconds.', href: '/app/withdraw' },
@@ -138,7 +139,7 @@ export default function HomePage() {
       {/* Actions */}
       <section>
         <SectionTitle>Move money</SectionTitle>
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-9 gap-2 sm:gap-3">
           {ACTIONS.slice(1).filter(a => a.key !== 'earn' || showEarn).map(a => (
             <button key={a.key} data-tour={`action-${a.key}`} onClick={() => (a.href ? router.push(a.href) : setSheet(a))}
               className="group flex flex-col items-center gap-2 rounded-2xl p-2.5 min-h-[88px] hover:bg-white dark:hover:bg-night-card transition-colors">
