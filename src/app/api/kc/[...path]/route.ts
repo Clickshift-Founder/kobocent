@@ -133,6 +133,7 @@ const ALLOWED: Record<string, Array<'GET' | 'POST'>> = {
   'abroad/corridors': ['GET'],
   'abroad/form': ['GET'],
   'abroad/estimate': ['GET'],
+  'abroad/quote': ['GET'],
   'abroad/recipients': ['GET', 'POST'],
 };
 // Routes with an id in the path.

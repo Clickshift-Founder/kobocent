@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { kc, KcError, usd } from '@/lib/kc';
 import { PageHeader } from '@/components/app/PageHeader';
@@ -14,8 +14,8 @@ import { initials } from '@/components/app/money';
  * our fee goes on top (backend docs/BLOXFI.md, src/services/globalpay.js).
  *
  * 2026-12-05, preview: countries, saved recipients (form built from the payout corridor's requirements) and an
- * indicative price work. Paying opens with backend step 3 (`paymentsOpen`). Not linked from Home until then:
- * open /app/abroad directly. Never name the payments partner on this screen.
+ * indicative price work. Paying opens with backend step 3 (`paymentsOpen`). On Home since 2026-12-07.
+ * 2026-12-07, step 3a: the amount screen shows the partner's exact price for the chosen recipient (/abroad/quote). Never name the payments partner on this screen.
  */
 
 interface Way { beneficiaryType: 'business' | 'individual'; destinationType: string; label: string; min: number | null; max: number | null }
@@ -253,17 +253,34 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
   const [note, setNote] = useState('');
   const [review, setReview] = useState(false);
 
+  const [tick, setTick] = useState(0);
+  const priced = useRef('');
+  // The exact price for this recipient (they receive exactly `value`); if the partner can't price it right now, today's
+  // estimate instead. An exact price is re-asked every 50 s, since the partner's price lasts about a minute.
   useEffect(() => {
     setErr('');
     if (!value) { setEst(null); return; }
-    let live = true; setBusy(true);
-    const t = setTimeout(() => {
-      kc<Estimate>(`abroad/estimate?currency=${country.code}&amount=${value}`)
-        .then(e => { if (live) setEst(e); }).catch(e => { if (live) { setEst(null); setErr(e instanceof Error ? e.message : 'Could not price this'); } })
-        .finally(() => { if (live) setBusy(false); });
-    }, 350);
+    // A new amount or recipient hides the old numbers until the new price arrives; a refresh keeps them on screen.
+    const key = `${value}|${to.id}`;
+    let live = true; if (priced.current !== key) { priced.current = key; setBusy(true); }
+    const t = setTimeout(async () => {
+      try {
+        const q = await kc<Estimate>(`abroad/quote?recipientId=${to.id}&amount=${value}`).catch(async (e) => {
+          if (e instanceof KcError && e.status === 503) return kc<Estimate>(`abroad/estimate?currency=${country.code}&amount=${value}`);
+          throw e;
+        });
+        if (live) setEst(q);
+      } catch (e) { if (live) { setEst(null); setErr(e instanceof Error ? e.message : 'Could not price this'); } }
+      finally { if (live) setBusy(false); }
+    }, tick ? 0 : 350);
     return () => { live = false; clearTimeout(t); };
-  }, [value, country.code]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, country.code, to.id, tick]);
+  useEffect(() => {
+    if (!est || est.indicative) return;
+    const i = setTimeout(() => setTick(n => n + 1), 50_000);
+    return () => clearTimeout(i);
+  }, [est]);
 
   const minAmount = est ? Math.ceil(est.minUsd * est.rate) : null;
   const ready = !!est && !est.belowMin && !busy;
@@ -303,7 +320,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
               </dl>
             )}
             {est?.belowMin && <p className="mt-3 text-[13px] text-terracotta-light">The minimum per payment is {usd(est.minUsd)}.</p>}
-            {est && !est.belowMin && <p className="mt-3 text-[12px] text-cream/60">Today’s estimate. The exact price is locked when you confirm.</p>}
+            {est && !est.belowMin && <p className="mt-3 text-[12px] text-cream/60">{est.indicative ? 'Today’s estimate. The exact price is locked when you confirm.' : `Exact price: ${first} receives exactly ${money(est.amount, country.code)}. It refreshes every minute.`}</p>}
           </div>
         ) : null}
 
