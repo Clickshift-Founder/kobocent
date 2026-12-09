@@ -7,7 +7,7 @@ import { ErrorNote } from '@/components/app/ErrorNote';
 import { Sheet, Skeleton } from '@/components/app/ui';
 import { TelegramLogin, type TelegramUser } from '@/components/app/TelegramLogin';
 import { IconCheck, IconChevron, IconGlobe, IconPlus, IconShield } from '@/components/app/Icons';
-import { initials } from '@/components/app/money';
+import { initials, newKey, HoldToConfirm, Outcome } from '@/components/app/money';
 
 /**
  * Send abroad: pay a supplier or a person in another country from USDC/USDT. They receive the exact amount typed;
@@ -16,6 +16,9 @@ import { initials } from '@/components/app/money';
  * 2026-12-05, preview: countries, saved recipients (form built from the payout corridor's requirements) and an
  * indicative price work. Paying opens with backend step 3 (`paymentsOpen`). On Home since 2026-12-07.
  * 2026-12-07, step 3a: the amount screen shows the partner's exact price for the chosen recipient (/abroad/quote). Never name the payments partner on this screen.
+ * 2026-12-09, step 3b: paying. Every payment abroad is a third-party payout: an invoice each time, an agreement or contract
+ * with the recipient once (kept on the recipient), a purpose and a line of remarks. Files ≤ 3 MB (photos are shrunk here).
+ * Nigeria opens Send to bank (instant, no documents).
  */
 
 interface Way { beneficiaryType: 'business' | 'individual'; destinationType: string; label: string; min: number | null; max: number | null }
@@ -24,7 +27,9 @@ interface Corridors { available: boolean; currencies: Country[]; paymentsOpen: b
 interface Field { path: string; label: string; type: string; required: boolean; description?: string | null; options: Array<{ value: string; label: string }> | null; maxLength?: number | null }
 interface Form { ok: true; currency: string; country: string; beneficiaryType: string; destinationType: string; payoutLabel: string; identity: Field[]; fields: Field[] }
 interface Recipient { id: string; currency: string; country: string; destinationType: string; beneficiaryType: string; label: string; summary: { name: string; bank: string | null; last4: string | null } }
-interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean }
+interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean; purposes?: Array<{ value: string; label: string }>; hasProof?: boolean }
+interface Payment { id: string; status: string; currency: string; amount: number; asset: string; totalUsd: number | null; feeUsd: number | null; error: string | null; userTx: string | null }
+interface PayResult { ok?: boolean; payment?: Payment; code?: string; error?: string; paymentId?: string | null }
 
 const flag = (cc: string) => cc.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
 const money = (n: number, cur: string) => { try { return new Intl.NumberFormat('en', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch { return `${n.toLocaleString('en')} ${cur}`; } };
@@ -72,7 +77,14 @@ export default function AbroadPage() {
           <section className="space-y-3 animate-fade-up">
             <div className="eyebrow">Where to?</div>
             <ul className="surface rounded-2xl divide-y divide-cream-border dark:divide-night-border px-2">
-              {data.currencies.map(c => (
+              <li>
+                <Link href="/app/send" className="w-full flex items-center gap-3.5 px-2 py-3 min-h-[64px] text-left hover:text-terracotta">
+                  <span className="text-[28px] leading-none w-11 text-center" aria-hidden="true">{flag('NG')}</span>
+                  <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm">Nigeria</div><div className="text-[13px] muted">Naira · NGN · any Nigerian bank, in seconds</div></div>
+                  <IconChevron size={16} className="muted" />
+                </Link>
+              </li>
+              {data.currencies.filter(c => c.code !== 'NGN').map(c => (
                 <li key={c.code}>
                   <button onClick={() => { setCountry(c); setTo(null); setAdding(false); }} className="w-full flex items-center gap-3.5 px-2 py-3 min-h-[64px] text-left hover:text-terracotta">
                     <span className="text-[28px] leading-none w-11 text-center" aria-hidden="true">{flag(c.country)}</span>
@@ -342,20 +354,144 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
               <dt className="muted font-semibold">You pay</dt><dd className="text-right font-mono font-semibold">{usd(est.totalUsd)}</dd>
               {note && (<><dt className="muted">Note</dt><dd className="text-right truncate">{note}</dd></>)}
             </dl>
-            <p className="mt-3 text-[12.5px] muted text-center">Bank transfers abroad follow each country’s banking hours. A business payment may ask for an invoice.</p>
             {paymentsOpen ? (
-              <div className="mt-5 rounded-2xl bg-cream-warm dark:bg-night p-4 text-[14px] muted text-center">Payments are switching on. Try again in a few minutes.</div>
+              <PayForm est={est} to={to} country={country} note={note} onDone={onBack} />
             ) : (
-              <div className="mt-5 rounded-2xl bg-terracotta-soft p-4 flex gap-3 items-start">
-                <IconGlobe size={22} className="text-terracotta shrink-0 mt-0.5" />
-                <p className="text-[14px] leading-relaxed"><span className="font-semibold text-ink dark:text-cream-warm">Payments open soon.</span> <span className="muted">{to.summary.name} is saved, and this is what you’d pay today. We’ll tell you on Telegram when you can send.</span></p>
-              </div>
+              <>
+                <p className="mt-3 text-[12.5px] muted text-center">Bank transfers abroad follow each country’s banking hours.</p>
+                <div className="mt-5 rounded-2xl bg-terracotta-soft p-4 flex gap-3 items-start">
+                  <IconGlobe size={22} className="text-terracotta shrink-0 mt-0.5" />
+                  <p className="text-[14px] leading-relaxed"><span className="font-semibold text-ink dark:text-cream-warm">Payments open soon.</span> <span className="muted">{to.summary.name} is saved, and this is what you’d pay today. We’ll tell you on Telegram when you can send.</span></p>
+                </div>
+                <button disabled className="btn-primary w-full min-h-[56px] mt-4 opacity-40 pointer-events-none"><IconCheck size={18} />Opens soon</button>
+              </>
             )}
-            <button disabled className="btn-primary w-full min-h-[56px] mt-4 opacity-40 pointer-events-none"><IconCheck size={18} />Opens soon</button>
             <button onClick={() => setReview(false)} className="btn-ghost w-full mt-3">Close</button>
           </>
         )}
       </Sheet>
     </div>
   );
+}
+
+
+// ── Paying (step 3b) ─────────────────────────────────────────────────────────────────────────────────
+const MAX_BYTES = 3 * 1024 * 1024;
+const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** A photo is shrunk to ≤ 2000 px JPEG so it fits; a PDF must already be ≤ 3 MB. → { base64, contentType, filename } */
+async function prepareFile(file: File): Promise<{ base64: string; contentType: string; filename: string }> {
+  let blob: Blob = file, type = file.type, name = file.name;
+  if (!TYPES.includes(type) && !/^image\//.test(type)) throw new Error('Use a PDF or a photo (JPEG or PNG)');
+  if (/^image\//.test(type) && (file.size > 1.5 * 1024 * 1024 || !TYPES.includes(type))) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+    cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
+    blob = await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('Could not read that photo'))), 'image/jpeg', 0.82));
+    type = 'image/jpeg'; name = name.replace(/\.[^.]+$/, '') + '.jpg';
+  }
+  if (blob.size > MAX_BYTES) throw new Error('That file is larger than 3 MB. Use a smaller PDF, or take a photo instead.');
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return { base64: btoa(bin), contentType: type, filename: name.slice(0, 80) };
+}
+
+function FilePick({ label, hint, done, busy, onPick }: { label: string; hint: string; done: string | null; busy: boolean; onPick: (f: File) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <button type="button" onClick={() => ref.current?.click()} disabled={busy}
+      className={`w-full rounded-2xl border p-3.5 flex items-center gap-3 text-left min-h-[60px] ${done ? 'border-[#58834C] bg-[#58834C]/10' : 'border-dashed border-cream-border dark:border-night-border hover:border-terracotta'}`}>
+      <span className={`grid place-items-center h-10 w-10 rounded-xl shrink-0 ${done ? 'bg-[#58834C] text-white' : 'bg-cream-warm dark:bg-night text-terracotta'}`}>{done ? <IconCheck size={18} /> : <IconPlus size={18} />}</span>
+      <span className="flex-1 min-w-0"><span className="block font-medium text-ink dark:text-cream-warm text-[14.5px]">{busy ? 'Uploading…' : label}</span><span className="block text-[12.5px] muted truncate">{done || hint}</span></span>
+      <input ref={ref} type="file" accept="application/pdf,image/jpeg,image/png,image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPick(f); }} />
+    </button>
+  );
+}
+
+function PayForm({ est, to, country, note, onDone }: { est: Estimate; to: Recipient; country: Country; note: string; onDone: () => void }) {
+  const purposes = est.purposes || [];
+  const [purpose, setPurpose] = useState(purposes.length === 1 ? purposes[0].value : '');
+  const [remarks, setRemarks] = useState(note);
+  const [invoice, setInvoice] = useState<{ key: string; name: string } | null>(null);
+  const [proof, setProof] = useState<string | null>(est.hasProof ? 'Saved for this recipient' : null);
+  const [uploading, setUploading] = useState<'' | 'invoice' | 'proof'>('');
+  const [err, setErr] = useState('');
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<PayResult | null>(null);
+  const keyRef = useRef(newKey());
+  const first = to.summary.name.split(' ')[0];
+
+  async function upload(kind: 'invoice' | 'proof', f: File) {
+    setErr(''); setUploading(kind);
+    try {
+      const file = await prepareFile(f);
+      const r = await kc<{ fileKey: string; filename: string }>('abroad/files', { method: 'POST', body: { ...file, purpose: kind === 'invoice' ? 'invoice' : 'proof_of_business', ...(kind === 'proof' ? { recipientId: to.id } : {}) } });
+      if (kind === 'invoice') setInvoice({ key: r.fileKey, name: r.filename }); else setProof(r.filename);
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Upload failed'); }
+    finally { setUploading(''); }
+  }
+
+  async function pay() {
+    setErr(''); setSending(true);
+    try {
+      const r = await kc<PayResult>('abroad/pay', { method: 'POST', body: { recipientId: to.id, amount: est.amount, purposeOfPayment: purpose, invoiceFileKey: invoice?.key, invoiceFilename: invoice?.name, remarks, note, idempotencyKey: keyRef.current } });
+      setResult(r);
+    } catch (e) {
+      if (e instanceof KcError && e.status === 423) { setErr(e.message); return; }   // PIN asked: the same key is kept for the retry
+      const d = e instanceof KcError ? e.data : {};
+      setResult({ ok: false, code: String(d.code || ''), error: e instanceof Error ? e.message : 'Something went wrong' });
+    } finally { setSending(false); }
+  }
+
+  if (result) return <PayOutcome result={result} est={est} to={to} country={country} onDone={onDone} onRetry={() => { keyRef.current = newKey(); setResult(null); }} />;
+
+  const ready = !!purpose && remarks.trim().length >= 3 && !!invoice && !!proof && !uploading;
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="eyebrow">For the payout bank</div>
+      {purposes.length > 0 ? (
+        <select value={purpose} onChange={e => setPurpose(e.target.value)} aria-label="What is this payment for?"
+          className="w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 min-h-[48px] text-[15px] outline-none focus:border-terracotta">
+          <option value="">What is this payment for?</option>
+          {purposes.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+      ) : (
+        <input value={purpose} onChange={e => setPurpose(e.target.value.slice(0, 60))} placeholder="What is this payment for? e.g. goods" aria-label="Purpose"
+          className="w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 min-h-[48px] text-[15px] outline-none focus:border-terracotta" />
+      )}
+      <textarea value={remarks} onChange={e => setRemarks(e.target.value.slice(0, 300))} rows={2} placeholder={`A line about it, e.g. 200 phone cases, order 1043`} aria-label="Remarks"
+        className="w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 py-3 text-[15px] outline-none focus:border-terracotta resize-none" />
+      <FilePick label="Invoice for this payment" hint="PDF or photo, up to 3 MB" done={invoice?.name || null} busy={uploading === 'invoice'} onPick={f => upload('invoice', f)} />
+      <FilePick label={`Your agreement with ${first}`} hint="Contract, purchase order or agreement. Asked once." done={proof} busy={uploading === 'proof'} onPick={f => upload('proof', f)} />
+      <p className="text-[12px] muted leading-relaxed">Banks abroad ask for these on every business payment. They go only to the bank that pays {first}.</p>
+      {err && <ErrorNote msg={err} className="text-[14px] text-[#B84A40]" />}
+      <div className="pt-1">{ready
+        ? <HoldToConfirm label={`Hold to pay ${usd(est.totalUsd)}`} busy={sending} onConfirm={pay} />
+        : <button disabled className="btn-primary w-full min-h-[56px] opacity-40 pointer-events-none">Add the details above</button>}</div>
+      <p className="text-[12px] muted text-center">{first} receives exactly {money(est.amount, country.code)}. The price is locked when you hold.</p>
+    </div>
+  );
+}
+
+function PayOutcome({ result, est, to, country, onDone, onRetry }: { result: PayResult; est: Estimate; to: Recipient; country: Country; onDone: () => void; onRetry: () => void }) {
+  const [p, setP] = useState<Payment | null>(result.payment || null);
+  const id = result.payment?.id || result.paymentId || null;
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    const poll = async () => { try { const x = await kc<Payment>(`abroad/payments/${id}`); if (live) setP(x); } catch { /* keep the last answer */ } };
+    const h = setInterval(poll, 8000);
+    return () => { live = false; clearInterval(h); };
+  }, [id]);
+  const amt = money(est.amount, country.code);
+  const done = <Link href="/app" onClick={onDone} className="btn-ghost w-full">Done</Link>;
+  if (result.code === 'OUTCOME_UNKNOWN') return <Outcome tone="warn" title="Being confirmed" body="Please don’t pay again. We’re confirming the payment and will complete it or refund you. You’ll hear from us on Telegram." reference={id} actions={done} />;
+  if (!result.ok && !p) return <Outcome tone="error" title="Nothing was sent" body={`${result.error || 'This payment did not go through.'}${/Nothing/.test(result.error || '') ? '' : ' No money left your wallet.'}`} reference={id} actions={<><button onClick={onRetry} className="btn-primary w-full">Try again</button>{done}</>} />;
+  const st = p?.status || 'processing';
+  if (st === 'completed') return <Outcome tone="success" title={`${amt} delivered`} body={`${to.summary.name} has been paid.`} reference={id} actions={done} />;
+  if (st === 'refunded') return <Outcome tone="info" title="Refunded" body={`The bank couldn’t deliver this payment, so ${usd(p?.totalUsd || est.totalUsd)} is back in your wallet.`} reference={id} actions={done} />;
+  if (st === 'needs_attention') return <Outcome tone="warn" title="Our team is checking this payment" body="Your money is safe. We’ll finish it or refund you, and tell you on Telegram." reference={id} actions={done} />;
+  if (st === 'failed') return <Outcome tone="error" title="Nothing was sent" body={p?.error || 'This payment did not go through. No money left your wallet.'} reference={id} actions={<><button onClick={onRetry} className="btn-primary w-full">Try again</button>{done}</>} />;
+  return <Outcome tone="success" title={`${amt} is on its way`} body={`You paid ${usd(p?.totalUsd || est.totalUsd)}. Bank payments abroad can take from minutes to a day or two, following ${country.name}’s banking hours. This screen updates, and we’ll tell you on Telegram when ${to.summary.name.split(' ')[0]} is paid.`} reference={id} actions={done} />;
 }

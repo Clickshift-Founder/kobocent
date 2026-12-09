@@ -129,12 +129,15 @@ const ALLOWED: Record<string, Array<'GET' | 'POST'>> = {
   'premium/snipe': ['POST'],
   'premium/snipe/cancel': ['POST'],
   'premium/alerts': ['GET', 'POST'],
-  // Send abroad (2026-12-05, preview: no payment route yet)
+  // Send abroad (2026-12-05 preview; paying since 2026-12-09)
   'abroad/corridors': ['GET'],
   'abroad/form': ['GET'],
   'abroad/estimate': ['GET'],
   'abroad/quote': ['GET'],
   'abroad/recipients': ['GET', 'POST'],
+  'abroad/files': ['POST'],        // Send abroad documents, ≤ 3 MB as base64 (2026-12-09)
+  'abroad/pay': ['POST'],
+  'abroad/payments': ['GET'],
 };
 // Routes with an id in the path.
 const ALLOWED_PATTERNS: Array<{ re: RegExp; methods: Array<'GET' | 'POST'> }> = [
@@ -147,6 +150,7 @@ const ALLOWED_PATTERNS: Array<{ re: RegExp; methods: Array<'GET' | 'POST'> }> = 
   { re: /^trade\/bnb\/token\/0x[0-9a-fA-F]{40}$/, methods: ['GET'] },
   { re: /^trade\/jobs\/[0-9a-f-]{36}\/card$/, methods: ['GET'] },
   { re: /^abroad\/recipients\/\d{1,15}\/remove$/, methods: ['POST'] },
+  { re: /^abroad\/payments\/\d{1,15}$/, methods: ['GET'] },
 ];
 function allowed(key: string, method: 'GET' | 'POST') {
   return !!ALLOWED[key]?.includes(method) || ALLOWED_PATTERNS.some(p => p.re.test(key) && p.methods.includes(method));
