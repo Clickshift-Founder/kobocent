@@ -285,6 +285,17 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
   const [note, setNote] = useState('');
   const [review, setReview] = useState(false);
 
+  // Solana USDC and USDT: a payment abroad is paid from ONE of them (backend payments.js), so the larger one is what counts.
+  const [bal, setBal] = useState<{ usdc: number; usdt: number } | null>(null);
+  useEffect(() => {
+    kc<{ sources: Array<{ kind: string; symbol: string; valueUsd: number | null; balance: number | null }> }>('withdraw/sources')
+      .then(r => {
+        const of = (s: string) => r.sources.filter(x => x.kind === 'solana_stable' && x.symbol === s).reduce((n, x) => n + (x.valueUsd ?? x.balance ?? 0), 0);
+        setBal({ usdc: of('USDC'), usdt: of('USDT') });
+      })
+      .catch(() => setBal(null));   // unknown: the server still checks at Pay
+  }, []);
+
   const [tick, setTick] = useState(0);
   const priced = useRef('');
   // The exact price for this recipient (they receive exactly `value`); if the partner can't price it right now, today's
@@ -319,7 +330,9 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
   const ourMin = est ? Math.ceil(est.minUsd * est.rate) : null;
   const minAmount = Math.max(recWay?.min || 0, ourMin || 0) || null;
   const below = !!value && !!minAmount && value < minAmount;
-  const ready = !!est && !est.belowMin && !below && !busy;
+  const canPay = bal ? Math.max(bal.usdc, bal.usdt) : null;
+  const short = !!est && !busy && canPay !== null && canPay + 1e-6 < est.totalUsd;
+  const ready = !!est && !est.belowMin && !below && !busy && !short;
   const first = to.summary.name.split(' ')[0];
 
   return (
@@ -355,13 +368,20 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
                 <dt className="text-cream/70">Fee</dt><dd className="text-right font-mono">{usd(est.feeUsd)}</dd>
               </dl>
             )}
+            {bal && (
+              <p className={`mt-3 text-[13px] ${short ? 'text-terracotta-light font-semibold' : 'text-cream/70'}`}>
+                {short
+                  ? <>You have {usd(canPay)} in {bal.usdc >= bal.usdt ? 'USDC' : 'USDT'}, {usd((est?.totalUsd || 0) - (canPay || 0))} short. <Link href="/app/add-money" className="underline underline-offset-2 text-cream">Add money</Link>{bal.usdc > 0 && bal.usdt > 0 ? ' (a payment is made from USDC or USDT, not both)' : ''}</>
+                  : <>Available on Solana: {usd(bal.usdc)} USDC · {usd(bal.usdt)} USDT</>}
+              </p>
+            )}
             {est?.belowMin && <p className="mt-3 text-[13px] text-terracotta-light">The minimum per payment is {usd(est.minUsd)}.</p>}
             {est && !est.belowMin && <p className="mt-3 text-[12px] text-cream/60">{est.indicative ? 'Today’s estimate. The exact price is locked when you confirm.' : `Exact price: ${first} receives exactly ${money(est.amount, country.code)}. It refreshes every minute.`}</p>}
           </div>
         ) : null}
 
       <button disabled={!ready} onClick={() => setReview(true)} className="btn-primary w-full min-h-[56px] text-[16px] disabled:opacity-40 disabled:pointer-events-none">
-        {below && minAmount ? `Minimum is ${money(minAmount, country.code)}` : busy && value ? 'Getting the rate…' : value ? `Review ${money(value, country.code)} to ${first}` : 'Enter an amount'}
+        {below && minAmount ? `Minimum is ${money(minAmount, country.code)}` : short ? 'Not enough balance' : busy && value ? 'Getting the rate…' : value ? `Review ${money(value, country.code)} to ${first}` : 'Enter an amount'}
       </button>
 
       <Sheet open={review} onClose={() => setReview(false)} title="Review payment">
