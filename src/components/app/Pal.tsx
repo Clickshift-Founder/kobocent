@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { kc, KcError, BOT_URL } from '@/lib/kc';
 import { protect, type ProtectAction } from './AccountProtection';
 import { newKey, HoldToConfirm } from './money';
-import { IconClose, IconSend, IconChevron } from './Icons';
+import { IconClose, IconSend, IconChevron, IconClip } from './Icons';
+import { prepareFile } from '@/lib/upload';
 import { usePayFrom, PayFromPicker } from './PayFrom';
 
 /**
@@ -249,6 +250,24 @@ function PalPanel({ onClose, ask }: { onClose: () => void; ask?: string }) {
     } finally { setBusy(false); }
   }
 
+  // A screenshot or proof into the open case (2026-12-10): ≤ 2 MB after the phone shrinks it; the team sees it in /ops.
+  const fileRef = useRef<HTMLInputElement>(null);
+  async function attach(file: File) {
+    if (busy) return;
+    setErr(''); setBusy(true);
+    try {
+      const f = await prepareFile(file, { maxBytes: 2 * 1024 * 1024 });
+      const caption = draft.trim().slice(0, 1000);
+      const s = await kc<{ case: SupportCase | null; messages: SupportMsg[] }>('support/attachment', { method: 'POST', body: { base64: f.base64, filename: f.filename, caption, after: lastSupportId.current } });
+      if (caption) setDraft('');
+      push({ id: `u${Date.now()}`, from: 'user', text: `📎 ${f.contentType === 'application/pdf' ? f.filename : 'Screenshot'} sent${caption ? `\n${caption}` : ''}` });
+      setState(st => (st ? { ...st, case: s.case } : st));
+      mergeSupport(s);
+    } catch (e) {
+      setErr(e instanceof KcError && e.status === 429 ? 'Too many files at once. Try again in a few minutes.' : e instanceof Error ? e.message : 'Could not send that file');
+    } finally { setBusy(false); }
+  }
+
   async function talkToPerson() {
     setBusy(true); setErr('');
     try {
@@ -389,13 +408,20 @@ function PalPanel({ onClose, ask }: { onClose: () => void; ask?: string }) {
               )}
               {err && <p className="px-4 pt-1 text-[13px] text-[#B84A40]">{err}</p>}
               <div className="flex items-end gap-2 px-4 py-3">
+                {caseOpen && (
+                  <>
+                    <button onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Attach a screenshot or proof" title="Attach a screenshot or proof (up to 2 MB)"
+                      className="grid place-items-center h-12 w-11 shrink-0 rounded-2xl text-terracotta border border-cream-border dark:border-night-border disabled:opacity-40"><IconClip size={20} /></button>
+                    <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) attach(f); }} />
+                  </>
+                )}
                 <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={1} maxLength={2000}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(); } }}
                   placeholder={caseOpen ? `Message ${c?.agentName || 'the support team'}…` : 'Ask Kobo Pal…'} aria-label="Message"
                   className="flex-1 resize-none max-h-36 rounded-2xl border border-cream-border dark:border-night-border bg-white dark:bg-night-card px-4 py-3 text-[16px] leading-snug text-ink dark:text-cream-warm outline-none focus:border-terracotta" />
                 <button onClick={() => send()} disabled={busy || !draft.trim()} aria-label="Send" className="grid place-items-center h-12 w-12 shrink-0 rounded-2xl bg-terracotta text-white disabled:opacity-40"><IconSend size={20} /></button>
               </div>
-              <p className="px-4 pb-2 -mt-1 text-[11px] muted text-center">Pal never asks for your recovery phrase or PIN.</p>
+              <p className="px-4 pb-2 -mt-1 text-[11px] muted text-center">{caseOpen ? 'Attach screenshots or receipts with 📎 (up to 2 MB). Never send your recovery phrase or PIN.' : 'Pal never asks for your recovery phrase or PIN.'}</p>
             </div>
           </>
         )}

@@ -8,6 +8,7 @@ import { Sheet, Skeleton } from '@/components/app/ui';
 import { TelegramLogin, type TelegramUser } from '@/components/app/TelegramLogin';
 import { IconCheck, IconChevron, IconGlobe, IconPlus, IconShield } from '@/components/app/Icons';
 import { initials, newKey, HoldToConfirm, Outcome } from '@/components/app/money';
+import { prepareFile as prepareUpload } from '@/lib/upload';
 
 /**
  * Send abroad: pay a supplier or a person in another country from USDC/USDT. They receive the exact amount typed;
@@ -19,11 +20,14 @@ import { initials, newKey, HoldToConfirm, Outcome } from '@/components/app/money
  * 2026-12-09, step 3b: paying. Every payment abroad is a third-party payout: an invoice each time, an agreement or contract
  * with the recipient once (kept on the recipient), a purpose and a line of remarks. Files ≤ 3 MB (photos are shrunk here).
  * Nigeria opens Send to bank (instant, no documents).
+ * 2026-12-10: real flag images (Windows shows emoji flags as two letters), the minimum always on the amount screen
+ * (the partner's floor in the recipient's currency, and ours), a "Which should I choose?" explainer for payout methods,
+ * and naira through the partner for testers only (backend GLOBALPAY_TESTERS).
  */
 
 interface Way { beneficiaryType: 'business' | 'individual'; destinationType: string; label: string; min: number | null; max: number | null }
-interface Country { code: string; country: string; name: string; currencyName: string; ways: Way[] }
-interface Corridors { available: boolean; currencies: Country[]; paymentsOpen: boolean }
+interface Country { code: string; country: string; name: string; currencyName: string; ways: Way[]; testOnly?: boolean }
+interface Corridors { available: boolean; currencies: Country[]; paymentsOpen: boolean; tester?: boolean }
 interface Field { path: string; label: string; type: string; required: boolean; description?: string | null; options: Array<{ value: string; label: string }> | null; maxLength?: number | null }
 interface Form { ok: true; currency: string; country: string; beneficiaryType: string; destinationType: string; payoutLabel: string; identity: Field[]; fields: Field[] }
 interface Recipient { id: string; currency: string; country: string; destinationType: string; beneficiaryType: string; label: string; summary: { name: string; bank: string | null; last4: string | null } }
@@ -31,7 +35,22 @@ interface Estimate { ok: true; indicative: boolean; currency: string; amount: nu
 interface Payment { id: string; status: string; currency: string; amount: number; asset: string; totalUsd: number | null; feeUsd: number | null; error: string | null; userTx: string | null }
 interface PayResult { ok?: boolean; payment?: Payment; code?: string; error?: string; paymentId?: string | null }
 
-const flag = (cc: string) => cc.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+/** A real flag image (public/flags): Windows shows emoji flags as two letters. The euro gets the EU flag. */
+function Flag({ cc, currency, size = 28 }: { cc: string; currency?: string; size?: number }) {
+  const code = currency === 'EUR' ? 'eu' : cc.toLowerCase();
+  return <img src={`/flags/${code}.svg`} alt="" aria-hidden="true" width={Math.round(size * 1.5)} height={size} className="inline-block rounded-[4px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.08)] shrink-0" style={{ width: Math.round(size * 1.5), height: size }} />;
+}
+
+/** Plain-language help for the payout methods the partner offers (labels vary, so match on the type and label). */
+function wayHelp(w: Way, country: Country): { title: string; body: string } {
+  const s = `${w.destinationType} ${w.label}`.toLowerCase();
+  if (/fed ?wire|domestic wire|us wire/.test(s)) return { title: 'Fedwire (US domestic wire)', body: 'For a bank account in the United States. Arrives the same business day when sent before the bank’s cut-off. Needs the account number and the bank’s wire routing number (ABA), which can differ from the routing number on cheques.' };
+  if (/\bach\b/.test(s)) return { title: 'ACH (US bank transfer)', body: 'For a bank account in the United States. Usually 1 to 3 business days. Needs the account number and the ACH routing number.' };
+  if (/swift|international/.test(s) || (w.destinationType === 'wire' && !/local/.test(s))) return { title: 'International wire (SWIFT)', body: `Through the global SWIFT network. Use it when the bank gives you a SWIFT/BIC code${country.code === 'USD' ? ', or when the dollar account is held outside the United States' : ''}. Usually 1 to 3 business days, following banking hours.` };
+  if (/mobile/.test(s)) return { title: 'Mobile money', body: 'Straight to a mobile money wallet, using the phone number registered on it. Usually the fastest option where it exists.' };
+  if (/iban|sepa/.test(s)) return { title: 'Bank transfer (IBAN)', body: 'For bank accounts that have an IBAN. Usually the same or next business day.' };
+  return { title: 'Local bank transfer', body: `Through ${country.name}’s own banking system, to an account in ${country.currencyName}. Usually the cheapest and fastest way when the account is in ${country.name}.` };
+}
 const money = (n: number, cur: string) => { try { return new Intl.NumberFormat('en', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch { return `${n.toLocaleString('en')} ${cur}`; } };
 const typeLabel = (t: string) => (t === 'business' ? 'A business' : 'A person');
 
@@ -79,16 +98,16 @@ export default function AbroadPage() {
             <ul className="surface rounded-2xl divide-y divide-cream-border dark:divide-night-border px-2">
               <li>
                 <Link href="/app/send" className="w-full flex items-center gap-3.5 px-2 py-3 min-h-[64px] text-left hover:text-terracotta">
-                  <span className="text-[28px] leading-none w-11 text-center" aria-hidden="true">{flag('NG')}</span>
+                  <span className="w-11 grid place-items-center"><Flag cc="NG" /></span>
                   <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm">Nigeria</div><div className="text-[13px] muted">Naira · NGN · any Nigerian bank, in seconds</div></div>
                   <IconChevron size={16} className="muted" />
                 </Link>
               </li>
-              {data.currencies.filter(c => c.code !== 'NGN').map(c => (
+              {data.currencies.map(c => (
                 <li key={c.code}>
                   <button onClick={() => { setCountry(c); setTo(null); setAdding(false); }} className="w-full flex items-center gap-3.5 px-2 py-3 min-h-[64px] text-left hover:text-terracotta">
-                    <span className="text-[28px] leading-none w-11 text-center" aria-hidden="true">{flag(c.country)}</span>
-                    <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm">{c.name}</div><div className="text-[13px] muted">{c.currencyName} · {c.code}{recipients.some(r => r.currency === c.code) ? ' · saved recipients' : ''}</div></div>
+                    <span className="w-11 grid place-items-center"><Flag cc={c.country} currency={c.code} /></span>
+                    <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm">{c.name}</div><div className="text-[13px] muted">{c.currencyName} · {c.code}{c.testOnly ? ' · testers only' : ''}{recipients.some(r => r.currency === c.code) ? ' · saved recipients' : ''}</div></div>
                     <IconChevron size={16} className="muted" />
                   </button>
                 </li>
@@ -131,7 +150,7 @@ export default function AbroadPage() {
 function CountryChip({ c, onChange }: { c: Country; onChange: () => void }) {
   return (
     <button onClick={onChange} className="w-full flex items-center gap-3 rounded-2xl border border-terracotta bg-terracotta-soft p-3 text-left min-h-[56px]">
-      <span className="text-[26px] leading-none w-10 text-center" aria-hidden="true">{flag(c.country)}</span>
+      <span className="w-10 grid place-items-center"><Flag cc={c.country} currency={c.code} size={24} /></span>
       <span className="flex-1 font-medium text-ink dark:text-cream-warm">{c.name} · {c.code}</span>
       <span className="text-[13px] text-terracotta font-semibold">Change</span>
     </button>
@@ -221,6 +240,7 @@ function NewRecipient({ country, onSaved, onCancel }: { country: Country; onSave
           ))}</div>
         )}
         {way && <p className="mt-3 text-[13px] muted">Paid by {way.label.toLowerCase()}{way.min ? ` · minimum ${money(way.min, country.code)}` : ''}.</p>}
+        {way && <WayHelp ways={ways} way={way} country={country} />}
       </section>
 
       <section className="surface rounded-3xl p-5 space-y-4">
@@ -294,15 +314,19 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
     return () => clearTimeout(i);
   }, [est]);
 
-  const minAmount = est ? Math.ceil(est.minUsd * est.rate) : null;
-  const ready = !!est && !est.belowMin && !busy;
+  // The minimum: the partner's floor for this payout method (in the recipient's currency) or ours in dollars, whichever is higher.
+  const recWay = country.ways.find(w => w.beneficiaryType === to.beneficiaryType && w.destinationType === to.destinationType) || null;
+  const ourMin = est ? Math.ceil(est.minUsd * est.rate) : null;
+  const minAmount = Math.max(recWay?.min || 0, ourMin || 0) || null;
+  const below = !!value && !!minAmount && value < minAmount;
+  const ready = !!est && !est.belowMin && !below && !busy;
   const first = to.summary.name.split(' ')[0];
 
   return (
     <div className="space-y-5 animate-fade-up">
       <button onClick={onBack} className="w-full surface rounded-2xl p-4 flex items-center gap-3.5 text-left hover:border-terracotta min-h-[64px]">
         <span className="grid place-items-center h-12 w-12 rounded-full bg-terracotta text-white font-semibold">{initials(to.summary.name)}</span>
-        <div className="flex-1 min-w-0"><div className="font-semibold text-ink dark:text-cream-warm truncate">{to.summary.name}</div><div className="text-[13.5px] muted truncate">{flag(country.country)} {country.name}{to.summary.bank ? ` · ${to.summary.bank}` : ''}{to.summary.last4 ? ` ····${to.summary.last4}` : ''}</div></div>
+        <div className="flex-1 min-w-0"><div className="font-semibold text-ink dark:text-cream-warm truncate">{to.summary.name}</div><div className="text-[13.5px] muted truncate"><Flag cc={country.country} currency={country.code} size={13} /> {country.name}{to.summary.bank ? ` · ${to.summary.bank}` : ''}{to.summary.last4 ? ` ····${to.summary.last4}` : ''}</div></div>
         <span className="text-[13px] font-semibold text-terracotta">Change</span>
       </button>
 
@@ -314,7 +338,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
             className="bg-transparent font-display font-bold text-[48px] leading-none text-ink dark:text-cream-warm outline-none text-center placeholder:text-cream-border max-w-full" />
           <span className="font-display text-[24px] text-warmgray">{country.code}</span>
         </div>
-        {minAmount && <p className="mt-2 text-[12.5px] muted">Minimum about {money(minAmount, country.code)} ({usd(est!.minUsd)})</p>}
+        <p className={`mt-2 text-[12.5px] ${below ? 'text-[#B84A40] font-semibold' : 'muted'}`}>{minAmount ? `${below ? 'Below the minimum of' : 'Minimum'} ${money(minAmount, country.code)}${recWay ? ` by ${recWay.label.toLowerCase()}` : ''}` : 'Checking the minimum…'}</p>
         <input value={note} onChange={e => setNote(e.target.value.slice(0, 60))} placeholder="What’s it for? e.g. Invoice 1043" aria-label="Note"
           className="mt-4 w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 min-h-[48px] text-[15px] text-center outline-none focus:border-terracotta" />
       </section>
@@ -337,7 +361,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
         ) : null}
 
       <button disabled={!ready} onClick={() => setReview(true)} className="btn-primary w-full min-h-[56px] text-[16px] disabled:opacity-40 disabled:pointer-events-none">
-        {busy && value ? 'Getting the rate…' : value ? `Review ${money(value, country.code)} to ${first}` : 'Enter an amount'}
+        {below && minAmount ? `Minimum is ${money(minAmount, country.code)}` : busy && value ? 'Getting the rate…' : value ? `Review ${money(value, country.code)} to ${first}` : 'Enter an amount'}
       </button>
 
       <Sheet open={review} onClose={() => setReview(false)} title="Review payment">
@@ -346,7 +370,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
             <div className="text-center py-2">
               <div className="muted text-[13.5px]">{to.summary.name} receives exactly</div>
               <div className="font-display font-bold text-[38px] text-ink dark:text-cream-warm leading-tight">{money(est.amount, country.code)}</div>
-              <div className="muted text-[13.5px]">{flag(country.country)} {country.name}{to.summary.bank ? ` · ${to.summary.bank}` : ''}{to.summary.last4 ? ` ····${to.summary.last4}` : ''}</div>
+              <div className="muted text-[13.5px]"><Flag cc={country.country} currency={country.code} size={13} /> {country.name}{to.summary.bank ? ` · ${to.summary.bank}` : ''}{to.summary.last4 ? ` ····${to.summary.last4}` : ''}</div>
             </div>
             <dl className="mt-4 rounded-2xl bg-cream-warm dark:bg-night p-4 grid grid-cols-2 gap-y-2 text-[14px]">
               <dt className="muted">Rate</dt><dd className="text-right font-mono">$1 = {est.rate.toLocaleString('en', { maximumFractionDigits: 4 })} {country.code}</dd>
@@ -377,25 +401,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
 
 // ── Paying (step 3b) ─────────────────────────────────────────────────────────────────────────────────
 const MAX_BYTES = 3 * 1024 * 1024;
-const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
-
-/** A photo is shrunk to ≤ 2000 px JPEG so it fits; a PDF must already be ≤ 3 MB. → { base64, contentType, filename } */
-async function prepareFile(file: File): Promise<{ base64: string; contentType: string; filename: string }> {
-  let blob: Blob = file, type = file.type, name = file.name;
-  if (!TYPES.includes(type) && !/^image\//.test(type)) throw new Error('Use a PDF or a photo (JPEG or PNG)');
-  if (/^image\//.test(type) && (file.size > 1.5 * 1024 * 1024 || !TYPES.includes(type))) {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
-    cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
-    blob = await new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('Could not read that photo'))), 'image/jpeg', 0.82));
-    type = 'image/jpeg'; name = name.replace(/\.[^.]+$/, '') + '.jpg';
-  }
-  if (blob.size > MAX_BYTES) throw new Error('That file is larger than 3 MB. Use a smaller PDF, or take a photo instead.');
-  const buf = new Uint8Array(await blob.arrayBuffer());
-  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { base64: btoa(bin), contentType: type, filename: name.slice(0, 80) };
-}
+const prepareFile = (f: File) => prepareUpload(f, { maxBytes: MAX_BYTES });
 
 function FilePick({ label, hint, done, busy, onPick }: { label: string; hint: string; done: string | null; busy: boolean; onPick: (f: File) => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -494,4 +500,27 @@ function PayOutcome({ result, est, to, country, onDone, onRetry }: { result: Pay
   if (st === 'needs_attention') return <Outcome tone="warn" title="Our team is checking this payment" body="Your money is safe. We’ll finish it or refund you, and tell you on Telegram." reference={id} actions={done} />;
   if (st === 'failed') return <Outcome tone="error" title="Nothing was sent" body={p?.error || 'This payment did not go through. No money left your wallet.'} reference={id} actions={<><button onClick={onRetry} className="btn-primary w-full">Try again</button>{done}</>} />;
   return <Outcome tone="success" title={`${amt} is on its way`} body={`You paid ${usd(p?.totalUsd || est.totalUsd)}. Bank payments abroad can take from minutes to a day or two, following ${country.name}’s banking hours. This screen updates, and we’ll tell you on Telegram when ${to.summary.name.split(' ')[0]} is paid.`} reference={id} actions={done} />;
+}
+
+function WayHelp({ ways, way, country }: { ways: Way[]; way: Way; country: Country }) {
+  const [open, setOpen] = useState(false);
+  const list = ways.length > 1 ? ways : [way];
+  return (
+    <div className="mt-3">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="text-[13.5px] font-semibold text-terracotta min-h-[44px] inline-flex items-center gap-1.5">
+        {ways.length > 1 ? 'Which one should I choose?' : `What is ${wayHelp(way, country).title.toLowerCase()}?`}
+        <span className={`transition-transform ${open ? 'rotate-90' : ''}`}><IconChevron size={14} /></span>
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-2">
+          {list.map(w => { const h = wayHelp(w, country); return (
+            <li key={w.destinationType} className={`rounded-2xl p-3.5 text-[13.5px] leading-relaxed ${w.destinationType === way.destinationType ? 'bg-terracotta-soft' : 'bg-cream-warm dark:bg-night'}`}>
+              <span className="block font-semibold text-ink dark:text-cream-warm">{w.label}{h.title.toLowerCase() !== w.label.toLowerCase() ? <span className="font-normal muted"> · {h.title}</span> : null}</span>
+              <span className="muted">{h.body}</span>
+            </li>); })}
+          <li className="text-[12.5px] muted px-1">Not sure? Ask your recipient which details their bank gave them: a SWIFT code means international wire; a routing number in the US means ACH or Fedwire.</li>
+        </ul>
+      )}
+    </div>
+  );
 }

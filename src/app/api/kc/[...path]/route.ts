@@ -81,6 +81,7 @@ const ALLOWED: Record<string, Array<'GET' | 'POST'>> = {
   'support/open': ['POST'],
   'support/case': ['GET'],
   'support/message': ['POST'],
+  'support/attachment': ['POST'],   // screenshots into a support case, ≤ 2 MB (2026-12-10)
   'support/close': ['POST'],
   'support/rate': ['POST'],
   'notifications': ['GET'],
