@@ -9,6 +9,7 @@ import { TelegramLogin, type TelegramUser } from '@/components/app/TelegramLogin
 import { IconCheck, IconChevron, IconGlobe, IconPlus, IconShield } from '@/components/app/Icons';
 import { initials, newKey, HoldToConfirm, Outcome } from '@/components/app/money';
 import { prepareFile as prepareUpload } from '@/lib/upload';
+import { usePayFrom, PayFromPicker, fundingLines, type Funding } from '@/components/app/PayFrom';
 
 /**
  * Send abroad: pay a supplier or a person in another country from USDC/USDT. They receive the exact amount typed;
@@ -31,7 +32,9 @@ interface Corridors { available: boolean; currencies: Country[]; paymentsOpen: b
 interface Field { path: string; label: string; type: string; required: boolean; description?: string | null; options: Array<{ value: string; label: string }> | null; maxLength?: number | null }
 interface Form { ok: true; currency: string; country: string; beneficiaryType: string; destinationType: string; payoutLabel: string; identity: Field[]; fields: Field[] }
 interface Recipient { id: string; currency: string; country: string; destinationType: string; beneficiaryType: string; label: string; summary: { name: string; bank: string | null; last4: string | null } }
-interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean; purposes?: Array<{ value: string; label: string }>; hasProof?: boolean }
+interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean; purposes?: Array<{ value: string; label: string }>; hasProof?: boolean;
+  // "Pay from" another balance (2026-12-11): the server's plan for the chosen balance.
+  canPay?: boolean; funding?: Funding | null; fundingError?: string | null; maxUsd?: number | null }
 interface Payment { id: string; status: string; currency: string; amount: number; asset: string; totalUsd: number | null; feeUsd: number | null; error: string | null; userTx: string | null }
 interface PayResult { ok?: boolean; payment?: Payment; code?: string; error?: string; paymentId?: string | null }
 
@@ -285,7 +288,8 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
   const [note, setNote] = useState('');
   const [review, setReview] = useState(false);
 
-  // Solana USDC and USDT: a payment abroad is paid from ONE of them (backend payments.js), so the larger one is what counts.
+  // Solana USDC and USDT: the classic path pays from ONE of them (backend payments.js), so the larger one is what counts.
+  // Any other balance, or a split across up to three, goes through "Pay from" (2026-12-11).
   const [bal, setBal] = useState<{ usdc: number; usdt: number } | null>(null);
   useEffect(() => {
     kc<{ sources: Array<{ kind: string; symbol: string; valueUsd: number | null; balance: number | null }> }>('withdraw/sources')
@@ -296,6 +300,9 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
       .catch(() => setBal(null));   // unknown: the server still checks at Pay
   }, []);
 
+  const pf = usePayFrom(est?.totalUsd || 0, bal ? Math.max(bal.usdc, bal.usdt) : null);
+  const fromQ = pf.isSolana ? '' : `&from=${encodeURIComponent(pf.from)}`;
+
   const [tick, setTick] = useState(0);
   const priced = useRef('');
   // The exact price for this recipient (they receive exactly `value`); if the partner can't price it right now, today's
@@ -304,11 +311,11 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
     setErr('');
     if (!value) { setEst(null); return; }
     // A new amount or recipient hides the old numbers until the new price arrives; a refresh keeps them on screen.
-    const key = `${value}|${to.id}`;
+    const key = `${value}|${to.id}|${pf.from}`;
     let live = true; if (priced.current !== key) { priced.current = key; setBusy(true); }
     const t = setTimeout(async () => {
       try {
-        const q = await kc<Estimate>(`abroad/quote?recipientId=${to.id}&amount=${value}`).catch(async (e) => {
+        const q = await kc<Estimate>(`abroad/quote?recipientId=${to.id}&amount=${value}${fromQ}`).catch(async (e) => {
           if (e instanceof KcError && e.status === 503) return kc<Estimate>(`abroad/estimate?currency=${country.code}&amount=${value}`);
           throw e;
         });
@@ -318,7 +325,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
     }, tick ? 0 : 350);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, country.code, to.id, tick]);
+  }, [value, country.code, to.id, tick, fromQ]);
   useEffect(() => {
     if (!est || est.indicative) return;
     const i = setTimeout(() => setTick(n => n + 1), 50_000);
@@ -331,7 +338,8 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
   const minAmount = Math.max(recWay?.min || 0, ourMin || 0) || null;
   const below = !!value && !!minAmount && value < minAmount;
   const canPay = bal ? Math.max(bal.usdc, bal.usdt) : null;
-  const short = !!est && !busy && canPay !== null && canPay + 1e-6 < est.totalUsd;
+  const short = !!est && !busy && (pf.isSolana ? canPay !== null && canPay + 1e-6 < est.totalUsd : est.canPay === false);
+  const fl = fundingLines(pf.isSolana ? null : est?.funding);
   const ready = !!est && !est.belowMin && !below && !busy && !short;
   const first = to.summary.name.split(' ')[0];
 
@@ -342,6 +350,8 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
         <div className="flex-1 min-w-0"><div className="font-semibold text-ink dark:text-cream-warm truncate">{to.summary.name}</div><div className="text-[13.5px] muted truncate"><Flag cc={country.country} currency={country.code} size={13} /> {country.name}{to.summary.bank ? ` · ${to.summary.bank}` : ''}{to.summary.last4 ? ` ····${to.summary.last4}` : ''}</div></div>
         <span className="text-[13px] font-semibold text-terracotta">Change</span>
       </button>
+
+      <PayFromPicker pf={pf} note="Recipients abroad are always paid in dollars. Coins are priced live, and we take care of the rest." />
 
       <section className="surface rounded-3xl p-6 text-center">
         <label htmlFor="amt" className="eyebrow">{first} receives exactly</label>
@@ -360,7 +370,7 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
         : value ? (
           <div className="rounded-3xl p-5 bg-ink dark:bg-night-card text-cream shadow-card">
             <div className="text-[13.5px] text-cream/70">You pay</div>
-            <div className="font-display font-bold text-[34px] leading-tight tabular-nums">{busy || !est ? <span className="inline-block h-9 w-32 rounded-xl bg-white/10 animate-pulse align-middle" /> : usd(est.totalUsd)}<span className="text-[15px] font-sans font-medium text-cream/70 ml-2">USDC or USDT</span></div>
+            <div className="font-display font-bold text-[34px] leading-tight tabular-nums">{busy || !est ? <span className="inline-block h-9 w-32 rounded-xl bg-white/10 animate-pulse align-middle" /> : usd(est.totalUsd)}<span className="text-[15px] font-sans font-medium text-cream/70 ml-2">{pf.isSolana ? 'USDC or USDT' : ''}</span></div>
             {est && !busy && (
               <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-[13.5px]">
                 <dt className="text-cream/70">{first} receives</dt><dd className="text-right font-mono">{money(est.amount, country.code)}</dd>
@@ -368,7 +378,14 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
                 <dt className="text-cream/70">Fee</dt><dd className="text-right font-mono">{usd(est.feeUsd)}</dd>
               </dl>
             )}
-            {bal && (
+            {!pf.isSolana && est && !busy && !est.indicative && (
+              <p className={`mt-3 text-[13px] ${short ? 'text-terracotta-light font-semibold' : 'text-cream/70'}`}>
+                {short
+                  ? <>{est.fundingError || 'Not enough in this balance.'} Choose another balance, or <Link href="/app/add-money" className="underline underline-offset-2 text-cream">add money</Link>.</>
+                  : fl.paidFrom ? <>Paid from {fl.paidFrom}</> : null}
+              </p>
+            )}
+            {pf.isSolana && bal && (
               <p className={`mt-3 text-[13px] ${short ? 'text-terracotta-light font-semibold' : 'text-cream/70'}`}>
                 {short
                   ? <>You have {usd(canPay)} in {bal.usdc >= bal.usdt ? 'USDC' : 'USDT'}, {usd((est?.totalUsd || 0) - (canPay || 0))} short. <Link href="/app/add-money" className="underline underline-offset-2 text-cream">Add money</Link>{bal.usdc > 0 && bal.usdt > 0 ? ' (a payment is made from USDC or USDT, not both)' : ''}</>
@@ -396,10 +413,13 @@ function Amount({ country, to, paymentsOpen, onBack }: { country: Country; to: R
               <dt className="muted">Rate</dt><dd className="text-right font-mono">$1 = {est.rate.toLocaleString('en', { maximumFractionDigits: 4 })} {country.code}</dd>
               <dt className="muted">Fee</dt><dd className="text-right font-mono">{usd(est.feeUsd)}</dd>
               <dt className="muted font-semibold">You pay</dt><dd className="text-right font-mono font-semibold">{usd(est.totalUsd)}</dd>
+              {fl.paidFrom && (<><dt className="muted">Paid from</dt><dd className="text-right">{fl.paidFrom}</dd></>)}
+              {fl.feeLine && (<><dt className="muted">Network fees</dt><dd className="text-right">{fl.feeLine}</dd></>)}
               {note && (<><dt className="muted">Note</dt><dd className="text-right truncate">{note}</dd></>)}
             </dl>
+            {fl.priceNote && <p className="mt-2 text-[12px] muted">{fl.priceNote}</p>}
             {paymentsOpen ? (
-              <PayForm est={est} to={to} country={country} note={note} onDone={onBack} />
+              <PayForm est={est} to={to} country={country} note={note} from={pf.isSolana ? '' : pf.from} onDone={onBack} />
             ) : (
               <>
                 <p className="mt-3 text-[12.5px] muted text-center">Bank transfers abroad follow each country’s banking hours.</p>
@@ -435,7 +455,7 @@ function FilePick({ label, hint, done, busy, onPick }: { label: string; hint: st
   );
 }
 
-function PayForm({ est, to, country, note, onDone }: { est: Estimate; to: Recipient; country: Country; note: string; onDone: () => void }) {
+function PayForm({ est, to, country, note, from, onDone }: { est: Estimate; to: Recipient; country: Country; note: string; from: string; onDone: () => void }) {
   const purposes = est.purposes || [];
   const [purpose, setPurpose] = useState(purposes.length === 1 ? purposes[0].value : '');
   const [remarks, setRemarks] = useState(note);
@@ -461,7 +481,7 @@ function PayForm({ est, to, country, note, onDone }: { est: Estimate; to: Recipi
   async function pay() {
     setErr(''); setSending(true);
     try {
-      const r = await kc<PayResult>('abroad/pay', { method: 'POST', body: { recipientId: to.id, amount: est.amount, purposeOfPayment: purpose, invoiceFileKey: invoice?.key, invoiceFilename: invoice?.name, remarks, note, idempotencyKey: keyRef.current } });
+      const r = await kc<PayResult>('abroad/pay', { method: 'POST', body: { recipientId: to.id, amount: est.amount, purposeOfPayment: purpose, invoiceFileKey: invoice?.key, invoiceFilename: invoice?.name, remarks, note, idempotencyKey: keyRef.current, ...(from ? { from } : {}) } });
       setResult(r);
     } catch (e) {
       if (e instanceof KcError && e.status === 423) { setErr(e.message); return; }   // PIN asked: the same key is kept for the retry
