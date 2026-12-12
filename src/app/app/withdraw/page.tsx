@@ -23,6 +23,7 @@ import { usePayFrom, PayFromPicker, fundingLines, coinAmount, type Funding, type
  */
 
 interface Bank { bankName: string; bankCode: string; accountNumber: string; accountName: string }
+interface OwnAccount { id: string; accountName: string; bankName: string; bankCode: string; accountNumber: string; last4: string; via: 'withdraw' | 'abroad' }
 interface Overview {
   bank: Bank | null;
   balances: { usdc: number; usdt: number; total: number } | null;
@@ -113,6 +114,14 @@ function BankSetup({ current, onSaved, onCancel }: { current: Bank | null; onSav
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Accounts already confirmed as the user's own, here or in Send abroad (2026-12-12): one tap fills the form; saving still
+  // checks the name with the bank and asks for Telegram, like any new payout bank.
+  const [owned, setOwned] = useState<OwnAccount[]>([]);
+  useEffect(() => {
+    kc<{ accounts: OwnAccount[] }>('withdraw/own-accounts').then(r => setOwned(r.accounts || [])).catch(() => {});
+  }, []);
+  const ownChoices = owned.filter(o => !(current && current.accountNumber === o.accountNumber && current.bankCode === o.bankCode));
+
   useEffect(() => {
     kc<{ banks: Array<{ code: string; name: string }> }>('withdraw/banks').then(r => setBanks(r.banks)).catch(e => setErr(e instanceof Error ? e.message : 'Could not load banks'));
   }, []);
@@ -158,6 +167,28 @@ function BankSetup({ current, onSaved, onCancel }: { current: Bank | null; onSav
         <div className="rounded-2xl bg-cream-warm dark:bg-night px-4 py-3 text-[14px] muted">
           Currently: <strong className="text-ink dark:text-cream-warm">{current.bankName} ····{current.accountNumber.slice(-4)}</strong>
         </div>
+      )}
+
+      {ownChoices.length > 0 && (
+        <section className="surface rounded-3xl p-5">
+          <div className="eyebrow mb-3">Your own accounts</div>
+          <ul className="space-y-2">
+            {ownChoices.map(o => (
+              <li key={o.id}>
+                <button onClick={() => { setBank({ code: o.bankCode, name: o.bankName }); setQ(''); setAcct(o.accountNumber); }}
+                  className={`w-full flex items-center gap-3 rounded-2xl border p-3 text-left min-h-[56px] ${bank?.code === o.bankCode && acct === o.accountNumber ? 'border-terracotta bg-terracotta-soft' : 'border-cream-border dark:border-night-border hover:border-terracotta'}`}>
+                  <span className="grid place-items-center h-11 w-11 rounded-xl bg-cream-warm dark:bg-night text-terracotta font-semibold text-[14px]">{initials(o.bankName)}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-medium text-ink dark:text-cream-warm truncate">{o.accountName}</span>
+                    <span className="block text-[13px] muted truncate">{o.bankName} · ····{o.last4}{o.via === 'abroad' ? ' · added in Send abroad' : ''}</span>
+                  </span>
+                  <IconChevron size={16} className="muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[12.5px] muted mt-3">Or choose another bank below.</p>
+        </section>
       )}
 
       {/* 1 — bank */}

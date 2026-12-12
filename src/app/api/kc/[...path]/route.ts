@@ -27,6 +27,7 @@ const ALLOWED: Record<string, Array<'GET' | 'POST'>> = {
   'withdraw/bank': ['POST'],
   'withdraw/sources': ['GET'],
   'withdraw/quote': ['POST'],
+  'withdraw/own-accounts': ['GET'],   // "my own account", shared with Send abroad (2026-12-12)
   'bills': ['GET'],
   'bills/network': ['POST'],
   'bills/verify': ['POST'],

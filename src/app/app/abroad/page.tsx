@@ -31,8 +31,8 @@ interface Country { code: string; country: string; name: string; currencyName: s
 interface Corridors { available: boolean; currencies: Country[]; paymentsOpen: boolean; tester?: boolean }
 interface Field { path: string; label: string; type: string; required: boolean; description?: string | null; options: Array<{ value: string; label: string }> | null; maxLength?: number | null }
 interface Form { ok: true; currency: string; country: string; beneficiaryType: string; destinationType: string; payoutLabel: string; identity: Field[]; fields: Field[] }
-interface Recipient { id: string; currency: string; country: string; destinationType: string; beneficiaryType: string; label: string; summary: { name: string; bank: string | null; last4: string | null } }
-interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean; purposes?: Array<{ value: string; label: string }>; hasProof?: boolean;
+interface Recipient { id: string; currency: string; country: string; destinationType: string; beneficiaryType: string; label: string; summary: { name: string; bank: string | null; last4: string | null }; ownAccount?: boolean }
+interface Estimate { ok: true; indicative: boolean; currency: string; amount: number; rate: number; costUsd: number; feeUsd: number; totalUsd: number; minUsd: number; belowMin: boolean; purposes?: Array<{ value: string; label: string }>; hasProof?: boolean; ownAccount?: boolean;
   // "Pay from" another balance (2026-12-11): the server's plan for the chosen balance.
   canPay?: boolean; funding?: Funding | null; fundingError?: string | null; maxUsd?: number | null }
 interface Payment { id: string; status: string; currency: string; amount: number; asset: string; totalUsd: number | null; feeUsd: number | null; error: string | null; userTx: string | null }
@@ -137,7 +137,7 @@ export default function AbroadPage() {
                 <li key={r.id} className="flex items-center">
                   <button onClick={() => setTo(r)} className="flex-1 flex items-center gap-3.5 px-2 py-3 min-h-[64px] text-left hover:text-terracotta min-w-0">
                     <span className="grid place-items-center h-11 w-11 rounded-full bg-cream-warm dark:bg-night font-semibold text-terracotta">{initials(r.summary.name)}</span>
-                    <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm truncate">{r.summary.name}</div><div className="text-[13px] muted truncate">{[r.summary.bank, r.summary.last4 && `····${r.summary.last4}`, typeLabel(r.beneficiaryType).replace('A ', '')].filter(Boolean).join(' · ')}</div></div>
+                    <div className="flex-1 min-w-0"><div className="font-medium text-ink dark:text-cream-warm truncate">{r.summary.name}</div><div className="text-[13px] muted truncate">{[r.summary.bank, r.summary.last4 && `····${r.summary.last4}`, r.ownAccount ? 'Your own account' : typeLabel(r.beneficiaryType).replace('A ', '')].filter(Boolean).join(' · ')}</div></div>
                   </button>
                   <button aria-label={`Remove ${r.summary.name}`} onClick={async () => { if (!confirm(`Remove ${r.summary.name}?`)) return; await kc(`abroad/recipients/${r.id}/remove`, { method: 'POST', body: {} }).catch(() => {}); loadRecipients(); }}
                     className="h-11 px-3 text-[13px] muted hover:text-[#B84A40]">Remove</button>
@@ -171,6 +171,11 @@ function NewRecipient({ country, onSaved, onCancel }: { country: Country; onSave
   const [identity, setIdentity] = useState<Record<string, string>>({});
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // "This is my own account" (2026-12-12): naira to an account in the user's own name. The bank's name for it must match
+  // the name on the account they withdraw to; it is then paid with no invoice or agreement, and offered in Withdraw too.
+  const canOwn = country.code === 'NGN' && type === 'individual';
+  const [own, setOwn] = useState(false);
+  useEffect(() => { if (!canOwn) setOwn(false); }, [canOwn]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -195,7 +200,7 @@ function NewRecipient({ country, onSaved, onCancel }: { country: Country; onSave
     try {
       const { reauthToken } = await kc<{ reauthToken: string }>('auth/reauth', { method: 'POST', body: user });
       const r = await kc<{ ok: true; recipient: Recipient }>('abroad/recipients', { method: 'POST', headers: { 'X-Reauth-Token': reauthToken },
-        body: { currency: country.code, beneficiaryType: way.beneficiaryType, destinationType: way.destinationType, identity, values } });
+        body: { currency: country.code, beneficiaryType: way.beneficiaryType, destinationType: way.destinationType, identity, values, ...(own && canOwn ? { ownAccount: true } : {}) } });
       setConfirmOpen(false);
       onSaved({ ...r.recipient, id: String(r.recipient.id) });
     } catch (e) {
@@ -251,6 +256,16 @@ function NewRecipient({ country, onSaved, onCancel }: { country: Country; onSave
         {formErr ? <ErrorNote msg={formErr} className="text-[14px] text-[#B84A40]" />
           : !form ? <div className="space-y-3"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
           : (<>
+            {canOwn && (
+              <button type="button" role="switch" aria-checked={own} onClick={() => setOwn(o => !o)}
+                className={`w-full flex items-start gap-3 rounded-2xl border p-4 text-left min-h-[56px] ${own ? 'border-terracotta bg-terracotta-soft' : 'border-cream-border dark:border-night-border'}`}>
+                <span className={`mt-0.5 grid place-items-center h-6 w-6 shrink-0 rounded-md border-2 ${own ? 'bg-terracotta border-terracotta text-white' : 'border-cream-border dark:border-night-border'}`}>{own && <IconCheck size={14} />}</span>
+                <span>
+                  <span className="block font-semibold text-ink dark:text-cream-warm">This is my own account</span>
+                  <span className="block text-[13px] muted mt-0.5">We check the name with your bank. If it matches the account you withdraw to, you send without an invoice or agreement, and it shows in Withdraw too.</span>
+                </span>
+              </button>
+            )}
             {form.identity.map(f => renderField(f, identity[f.path] || '', v => setIdentity(x => ({ ...x, [f.path]: v }))))}
             <div className="border-t border-cream-border dark:border-night-border pt-4 eyebrow">Where the money goes</div>
             {form.fields.map(f => renderField(f, values[f.path] || '', v => setValues(x => ({ ...x, [f.path]: v }))))}
@@ -271,7 +286,7 @@ function NewRecipient({ country, onSaved, onCancel }: { country: Country; onSave
         </div>
         <div className="rounded-2xl bg-cream-warm dark:bg-night p-4 mb-5 text-[14.5px]">
           <div className="font-semibold text-ink dark:text-cream-warm">{identity.fullName}</div>
-          <div className="muted">{country.name} · {country.code} · {way?.label}</div>
+          <div className="muted">{country.name} · {country.code} · {way?.label}{own && canOwn ? ' · your own account' : ''}</div>
         </div>
         <div className={saving ? 'opacity-50 pointer-events-none' : ''}><TelegramLogin onAuth={onAuth} /></div>
       </Sheet>
@@ -492,7 +507,8 @@ function PayForm({ est, to, country, note, from, onDone }: { est: Estimate; to: 
 
   if (result) return <PayOutcome result={result} est={est} to={to} country={country} onDone={onDone} onRetry={() => { keyRef.current = newKey(); setResult(null); }} />;
 
-  const ready = !!purpose && remarks.trim().length >= 3 && !!invoice && !!proof && !uploading;
+  const self = !!est.ownAccount;   // the user's own naira account: no documents (2026-12-12)
+  const ready = !!purpose && !uploading && (self || (remarks.trim().length >= 3 && !!invoice && !!proof));
   return (
     <div className="mt-4 space-y-3">
       <div className="eyebrow">For the payout bank</div>
@@ -506,11 +522,15 @@ function PayForm({ est, to, country, note, from, onDone }: { est: Estimate; to: 
         <input value={purpose} onChange={e => setPurpose(e.target.value.slice(0, 60))} placeholder="What is this payment for? e.g. goods" aria-label="Purpose"
           className="w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 min-h-[48px] text-[15px] outline-none focus:border-terracotta" />
       )}
+      {self ? (
+        <p className="rounded-2xl bg-cream-warm dark:bg-night p-4 text-[13.5px] muted leading-relaxed">This is your own account, checked with your bank, so no invoice or agreement is needed.</p>
+      ) : (<>
       <textarea value={remarks} onChange={e => setRemarks(e.target.value.slice(0, 300))} rows={2} placeholder={`A line about it, e.g. 200 phone cases, order 1043`} aria-label="Remarks"
         className="w-full rounded-xl border border-cream-border dark:border-night-border bg-cream dark:bg-night px-4 py-3 text-[15px] outline-none focus:border-terracotta resize-none" />
       <FilePick label="Invoice for this payment" hint="PDF or photo, up to 3 MB" done={invoice?.name || null} busy={uploading === 'invoice'} onPick={f => upload('invoice', f)} />
       <FilePick label={`Your agreement with ${first}`} hint="Contract, purchase order or agreement. Asked once." done={proof} busy={uploading === 'proof'} onPick={f => upload('proof', f)} />
       <p className="text-[12px] muted leading-relaxed">Banks abroad ask for these on every business payment. They go only to the bank that pays {first}.</p>
+      </>)}
       {err && <ErrorNote msg={err} className="text-[14px] text-[#B84A40]" />}
       <div className="pt-1">{ready
         ? <HoldToConfirm label={`Hold to pay ${usd(est.totalUsd)}`} busy={sending} onConfirm={pay} />
