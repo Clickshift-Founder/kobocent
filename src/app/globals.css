@@ -53,3 +53,10 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .reveal { @apply opacity-100 translate-y-0; }
 }
+
+/* Phones: no double-tap zoom on buttons and links (fast taps on keypads zoomed and dropped presses, 2026-12-12),
+   and inputs at 16px or more so iOS never zooms when a field is focused. */
+@media (pointer: coarse) {
+  button, a, [role="button"], label { touch-action: manipulation; }
+  input, select, textarea { font-size: max(16px, 1em); }
+}
