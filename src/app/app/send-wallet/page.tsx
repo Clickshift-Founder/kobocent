@@ -20,7 +20,7 @@ import { newKey, store, read, HoldToConfirm, Outcome } from '@/components/app/mo
 interface Asset { id: string; symbol: string; native: boolean; decimals: number; balance: number | null }
 interface Chain { key: string; label: string; native: string; kind: 'solana' | 'evm'; available: boolean; assets: Asset[] }
 interface Options { chains: Chain[]; feePct: number; addresses: { solana: string | null; evm: string | null } }
-interface Quote { assetId: string; chain: string; chainLabel: string; symbol: string; amount: number; fee: number; receive: number; feePct: number; destination: string | null; maxSendable: number; networkFee: { paidIn: string; estimate: number; oneTimeAccount?: boolean }; usdPrice: number | null }
+interface Quote { assetId: string; chain: string; chainLabel: string; symbol: string; amount: number; fee: number; receive: number; feePct: number; destination: string | null; maxSendable: number; networkFee: { paidIn: string; estimate: number; oneTimeAccount?: boolean; coveredByKobocent?: boolean }; usdPrice: number | null }
 interface QErr { code?: string; error?: string; gasNeeded?: number; native?: string; address?: string; maxSendable?: number }
 interface Result { ok: boolean; code?: string; error?: string; txHash?: string | null; explorerUrl?: string | null; amount?: number; receive?: number; fee?: number; feeCollected?: boolean; symbol?: string; chainLabel?: string; destination?: string }
 interface Job { id: string; status: 'running' | 'done'; stage: string; meta: { assetId: string; amount: number; destination: string }; result: Result | null }
@@ -210,8 +210,8 @@ export default function SendWalletPage() {
             <dl className="surface rounded-2xl p-4 grid grid-cols-2 gap-y-1.5 text-[13.5px]">
               <dt className="muted">They receive</dt><dd className="text-right font-mono font-semibold">{fmt(quote.receive, 6)} {quote.symbol}</dd>
               <dt className="muted">Kobocent fee ({quote.feePct}%)</dt><dd className="text-right font-mono">{fmt(quote.fee, 6)} {quote.symbol}</dd>
-              <dt className="muted">Network fee</dt><dd className="text-right">≈ {fmt(quote.networkFee.estimate, 6)} {quote.networkFee.paidIn}</dd>
-              {quote.networkFee.oneTimeAccount && (<><dt className="muted col-span-2 text-[12.5px] text-[#B68B2A]">First {quote.symbol} to this wallet: includes a one-time account fee (0.002 SOL).</dt></>)}
+              <dt className="muted">Network fee</dt><dd className="text-right">{quote.networkFee.coveredByKobocent ? 'Covered by Kobocent' : <>≈ {fmt(quote.networkFee.estimate, 6)} {quote.networkFee.paidIn}</>}</dd>
+              {quote.networkFee.oneTimeAccount && !quote.networkFee.coveredByKobocent && (<><dt className="muted col-span-2 text-[12.5px] text-[#B68B2A]">First {quote.symbol} to this wallet: includes a one-time account fee (0.002 SOL).</dt></>)}
             </dl>
           )}
 
@@ -252,7 +252,7 @@ export default function SendWalletPage() {
             <dl className="mt-3 grid grid-cols-2 gap-y-1 text-[13.5px]">
               <dt className="muted">You send</dt><dd className="text-right font-mono">{fmt(quote.amount, 6)} {quote.symbol}</dd>
               <dt className="muted">Fee ({quote.feePct}%)</dt><dd className="text-right font-mono">{fmt(quote.fee, 6)}</dd>
-              <dt className="muted">Network fee</dt><dd className="text-right">≈ {fmt(quote.networkFee.estimate, 6)} {quote.networkFee.paidIn}</dd>
+              <dt className="muted">Network fee</dt><dd className="text-right">{quote.networkFee.coveredByKobocent ? 'Covered by Kobocent' : <>≈ {fmt(quote.networkFee.estimate, 6)} {quote.networkFee.paidIn}</>}</dd>
             </dl>
             <label className="mt-4 flex items-start gap-3 rounded-2xl bg-cream-warm dark:bg-night p-3 min-h-[44px] cursor-pointer">
               <input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} className="mt-1 h-5 w-5 accent-[#C1502E]" />
