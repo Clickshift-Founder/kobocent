@@ -41,8 +41,33 @@ export async function signOut(router: ReturnType<typeof useRouter>) {
   router.replace('/'); // signing out is the only way back to the landing page
 }
 
+// While the on-screen keyboard is open, a fixed bottom bar rides up above it and covers the form's buttons; after it
+// closes, iOS can leave the bar stuck a little higher until the page scrolls (2026-12-14, reported by users). So the
+// bar steps aside while someone is typing, and the page is re-anchored when the keyboard closes.
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const editable = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable
+      || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'
+      || (el.tagName === 'INPUT' && !['button', 'submit', 'checkbox', 'radio', 'range', 'file', 'reset', 'image', 'color'].includes((el as HTMLInputElement).type)));
+    const vv = window.visualViewport;
+    const keyboardUp = () => !!vv && vv.height < window.innerHeight * 0.8;
+    const update = () => setTyping(editable(document.activeElement) && (keyboardUp() || window.matchMedia('(pointer: coarse)').matches));
+    const onOut = () => setTimeout(() => {
+      update();
+      if (!editable(document.activeElement)) window.scrollTo(window.scrollX, window.scrollY); // iOS: re-anchor fixed bars
+    }, 120);
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', onOut);
+    vv?.addEventListener('resize', update);
+    return () => { document.removeEventListener('focusin', update); document.removeEventListener('focusout', onOut); vv?.removeEventListener('resize', update); };
+  }, []);
+  return typing;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const typing = useTyping();
   const router = useRouter();
   const [profile, setProfile] = useState<LocalProfile | null>(null);
   useEffect(() => {
@@ -113,8 +138,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Mobile bottom tabs — clear of the home indicator */}
-        <nav className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 dark:bg-night-card/95 backdrop-blur-lg border-t border-cream-border dark:border-night-border"
-             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="App">
+        <nav className={`lg:hidden fixed inset-x-0 bottom-0 z-40 transition-transform duration-150 ${typing ? 'translate-y-full pointer-events-none' : ''} bg-white/95 dark:bg-night-card/95 backdrop-blur-lg border-t border-cream-border dark:border-night-border`}
+             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="App" aria-hidden={typing || undefined}>
           <ul className="grid grid-cols-5">
             {TABS.map(({ href, label, Icon }) => (
               <li key={href}>
