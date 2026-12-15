@@ -94,8 +94,8 @@ export function HoldToConfirm({ label, onConfirm, busy }: { label: string; onCon
 }
 
 
-export function Outcome({ tone, title, body, reference, signature, actions }: {
-  tone: 'success' | 'warn' | 'error' | 'info'; title: string; body: string; reference?: string | null; signature?: string | null; actions: React.ReactNode;
+export function Outcome({ tone, title, body, reference, signature, explorerUrl, actions }: {
+  tone: 'success' | 'warn' | 'error' | 'info'; title: string; body: string; reference?: string | null; signature?: string | null; explorerUrl?: string | null; actions: React.ReactNode;
 }) {
   const color = tone === 'success' ? '#58834C' : tone === 'warn' ? '#B68B2A' : tone === 'error' ? '#B84A40' : '#C1502E';
   return (
@@ -112,7 +112,7 @@ export function Outcome({ tone, title, body, reference, signature, actions }: {
       {(reference || signature) && (
         <div className="mt-5 rounded-2xl bg-cream-warm dark:bg-night p-4 text-left space-y-2">
           {reference && <div className="flex items-center justify-between gap-3"><div className="min-w-0"><div className="text-[12px] muted">Reference</div><div className="font-mono text-[13px] truncate">{reference}</div></div><CopyButton value={reference} /></div>}
-          {signature && signature !== reference && <a href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noopener noreferrer" className="block text-[13px] text-terracotta font-semibold">View the on-chain transfer</a>}
+          {signature && signature !== reference && <a href={explorerUrl || `https://solscan.io/tx/${signature}`} target="_blank" rel="noopener noreferrer" className="block text-[13px] text-terracotta font-semibold">View the on-chain transfer</a>}
         </div>
       )}
       <div className="mt-6 space-y-3">{actions}</div>
