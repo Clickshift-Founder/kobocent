@@ -32,6 +32,7 @@ const SUPPORT_URL = 'mailto:support@kobocent.com';
 
 export default function SendPage() {
   const [recipients, setRecipients] = useState<Recipient[] | null>(null);
+  const [past, setPast] = useState<Recipient[]>([]);
   const [error, setError] = useState('');
   const [needsLink, setNeedsLink] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -41,8 +42,9 @@ export default function SendPage() {
   useEffect(() => {
     const saved = read(JOB_KEY);
     if (saved) setJobId(saved);
-    kc<{ recipients: Recipient[] }>('send').then(r => {
+    kc<{ recipients: Recipient[]; past?: Recipient[] }>('send').then(r => {
       setRecipients(r.recipients);
+      setPast(r.past || []);
       // Opened by Kobo Pal (?acct=…&bank=…&amount=…): a saved recipient goes straight to the amount, a new one to the bank check.
       const acct = digitsOf(prefill().get('acct'), 10);
       if (acct.length === 10) { const hit = r.recipients.find(x => x.accountNumber === acct); if (hit) setTo(hit); else setAdding(true); }
@@ -72,7 +74,7 @@ export default function SendPage() {
       ) : to ? (
         <Amount to={to} onBack={() => setTo(null)} onStarted={(id) => { store(JOB_KEY, id); setJobId(id); }} />
       ) : adding || recipients.length === 0 ? (
-        <NewRecipient onPick={(r) => { setTo(r); setAdding(false); }} onCancel={recipients.length ? () => setAdding(false) : undefined} />
+        <NewRecipient past={past} onPick={(r) => { setTo(r); setAdding(false); }} onCancel={recipients.length ? () => setAdding(false) : undefined} />
       ) : (
         <section className="space-y-3 animate-fade-up">
           <div className="eyebrow">Send to</div>
@@ -98,7 +100,10 @@ export default function SendPage() {
   );
 }
 
-function NewRecipient({ onPick, onCancel }: { onPick: (r: Recipient) => void; onCancel?: () => void }) {
+// Suggestions (2026-12-16): once a bank is picked, people this user has paid at that bank before (their own history,
+// up to 300, not just the 8 on the first screen); each digit typed narrows the list. Tapping one only fills the number in:
+// the name shown on Continue still comes from the bank's check, never from the history.
+function NewRecipient({ past = [], onPick, onCancel }: { past?: Recipient[]; onPick: (r: Recipient) => void; onCancel?: () => void }) {
   const [banks, setBanks] = useState<Bank[] | null>(null);
   const [q, setQ] = useState('');
   const [bank, setBank] = useState<Bank | null>(null);
@@ -131,6 +136,8 @@ function NewRecipient({ onPick, onCancel }: { onPick: (r: Recipient) => void; on
       .finally(() => { if (live) setChecking(false); });
     return () => { live = false; };
   }, [bank, acct]);
+  const atBank = useMemo(() => (bank ? past.filter(r => r.bankCode === bank.code) : []), [past, bank]);
+  const hints = useMemo(() => (acct.length === 10 ? [] : atBank.filter(r => r.accountNumber.startsWith(acct))), [atBank, acct]);
   const list = useMemo(() => { const s = q.trim().toLowerCase(); return (banks || []).filter(b => !s || b.name.toLowerCase().includes(s)); }, [banks, q]);
 
   return (
@@ -169,6 +176,22 @@ function NewRecipient({ onPick, onCancel }: { onPick: (r: Recipient) => void; on
             : acct.length > 0 && acct.length < 10 ? <div className="muted text-[13.5px]">{10 - acct.length} more digit{10 - acct.length === 1 ? '' : 's'}</div> : null}
           <ErrorNote msg={err} className="text-[14px] text-[#B84A40] mt-1" />
         </div>
+        {hints.length > 0 && (
+          <div className="mt-1">
+            <div className="text-[12.5px] muted mb-1.5">{acct ? 'Matches from people you\'ve paid' : `People you've paid at ${bank?.name}`}</div>
+            <ul className="divide-y divide-cream-border dark:divide-night-border rounded-2xl border border-cream-border dark:border-night-border">
+              {hints.slice(0, 5).map(r => (
+                <li key={r.accountNumber}><button type="button" onClick={() => setAcct(r.accountNumber)} className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[56px] text-left hover:text-terracotta">
+                  <span className="grid place-items-center h-10 w-10 shrink-0 rounded-full bg-cream-warm dark:bg-night font-semibold text-[13px] text-terracotta">{initials(r.accountName)}</span>
+                  <span className="flex-1 min-w-0"><span className="block font-medium text-ink dark:text-cream-warm truncate">{r.accountName}</span>
+                    <span className="block font-mono text-[13.5px] muted"><span className="text-ink dark:text-cream-warm">{r.accountNumber.slice(0, acct.length)}</span>{r.accountNumber.slice(acct.length)}</span></span>
+                  <IconChevron size={16} className="muted" />
+                </button></li>
+              ))}
+            </ul>
+            {hints.length > 5 && <div className="text-[12.5px] muted mt-1.5">{hints.length - 5} more — keep typing to narrow it down</div>}
+          </div>
+        )}
       </section>
 
       <button disabled={!name} onClick={() => onPick({ accountNumber: acct, bankCode: bank!.code, bankName: bank!.name, accountName: name!, lastAt: null })}
