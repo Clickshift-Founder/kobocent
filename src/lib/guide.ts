@@ -181,9 +181,9 @@ export const TIPS: Array<{ route: string } & Tip> = [
     intro: 'Coming soon: a card that spends your stablecoin balance.',
     steps: ['Keep your account verified and hold some USDC — you’ll be ready on launch day.'],
     good: ['We’ll announce it in the app and on Telegram first.'] },
-  { route: '/app/settings', key: 'settings', version: 3, title: 'Settings',
+  { route: '/app/settings', key: 'settings', version: 4, title: 'Settings',
     intro: 'Everything is grouped now: tap a row to open it, and go back to the list when you are done.',
-    steps: ['Account protection: set three security questions, and freeze your account in one tap if your phone is lost. A freeze stops all money leaving, on every device.', 'App lock & sign-in: change your PIN and how long before the app locks, and whether payments ask for the PIN.', 'Add a second way to sign in so losing Telegram or Google never locks you out.', 'Show your recovery phrase to back up your wallet offline.', 'Product guide: replay the tour or bring back the feature tips.'],
+    steps: ['Account protection: set three security questions, and freeze your account in one tap if your phone is lost. A freeze stops all money leaving, on every device.', 'Ready for the quantum age (inside Account protection): five of our seven security layers already stand up to quantum computers. Tap the small i to see which.', 'App lock & sign-in: change your PIN and how long before the app locks, and whether payments ask for the PIN.', 'Add a second way to sign in so losing Telegram or Google never locks you out.', 'Show your recovery phrase to back up your wallet offline.', 'Product guide: replay the tour or bring back the feature tips.'],
     good: ['Kobocent never asks for your phrase, PIN or a code in a message.'] },
 ];
 

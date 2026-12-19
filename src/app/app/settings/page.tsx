@@ -14,6 +14,7 @@ import { IconShield, IconTelegram, IconLogout, IconChevron, IconEye, IconGift, I
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { PageHeader } from '@/components/app/PageHeader';
 import { SecuritySettings } from '@/components/app/SecuritySettings';
+import { QuantumBar } from '@/components/ui/QuantumBar';
 import { protect, type Protection } from '@/components/app/AccountProtection';
 import { PushSettings } from '@/components/app/PushSettings';
 import { DeleteAccount } from '@/components/app/DeleteAccount';
@@ -117,7 +118,7 @@ export default function SettingsPage() {
       </div>
       <div className="space-y-6 animate-fade-up">
         {view === 'profile' && <ProfileView profile={profile} account={account} onSaved={(a, first) => { setAccount(a); const p = { firstName: first, username: profile?.username || null, photoUrl: profile?.photoUrl || null, telegramId: profile?.telegramId || null }; saveProfile(p); setProfile(p); }} />}
-        {view === 'security' && <SecuritySettings account={account} onAccount={setAccount} part="protection" />}
+        {view === 'security' && <><SecuritySettings account={account} onAccount={setAccount} part="protection" /><QuantumBar /></>}
         {view === 'lock' && <SecuritySettings account={account} onAccount={setAccount} part="lock" />}
         {view === 'notifications' && <PushSettings />}
         {view === 'telegram' && (

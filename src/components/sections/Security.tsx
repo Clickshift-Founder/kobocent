@@ -1,4 +1,5 @@
 import { Section, SectionHead, Reveal } from '@/components/ui/Section';
+import { QuantumBar } from '@/components/ui/QuantumBar';
 
 /**
  * Security on the landing page (founder, 2026-11-04). Every claim maps to something built:
@@ -22,7 +23,8 @@ export function Security() {
         title={<>If your phone goes missing, <span className="text-terracotta italic">your money doesn’t</span></>}
         body="Your keys are encrypted, and only you can trigger a transaction. And when something goes wrong, you can stop everything in one tap."
       />
-      <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <Reveal className="mt-10 max-w-xl mx-auto"><QuantumBar /></Reveal>
+      <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {POINTS.map((p, i) => (
           <Reveal key={p.t} delay={i * 70}>
             <div className="surface rounded-2xl p-6 h-full">
