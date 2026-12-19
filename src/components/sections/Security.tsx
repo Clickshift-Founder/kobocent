@@ -35,6 +35,9 @@ export function Security() {
           </Reveal>
         ))}
       </div>
+      <div className="mt-8 text-center">
+        <a href="/security" className="btn-ghost inline-flex">How we keep your money safe</a>
+      </div>
       <p className="mt-6 text-center text-[12.5px] muted max-w-2xl mx-auto leading-relaxed">
         A freeze stops every move made through Kobocent. Anyone holding your recovery phrase can use it outside Kobocent, so if it leaks, move to a new wallet straight away.
       </p>
