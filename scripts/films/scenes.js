@@ -1340,16 +1340,16 @@
       </div></div>`));
     // 5 · a payment in progress (Send to bank review + HoldToConfirm with the tree)
     const s4 = add(el(`<div class="scr">${status}<div class="ph"><div class="back">${ic.back}</div><div class="t">Send to bank</div></div>
-      <div class="field"><div class="eyebrow">To</div><div class="card" style="margin-top:8px"><b>CHIDI EZE</b><div style="color:#6B5D52;font-size:13.5px;margin-top:2px">Access Bank · 0123 456 789</div></div></div>
+      <div class="field"><div class="eyebrow">To</div><div class="card" style="margin-top:8px"><b>TUNDE ADEBAYO</b><div style="color:#6B5D52;font-size:13.5px;margin-top:2px">Access Bank · 0123 456 789</div></div></div>
       <div class="field"><div class="eyebrow">Amount</div><div class="input">₦50,000</div></div></div>`));
     const dim = add(el('<div class="dim"></div>'));
     const sh = add(el(`<div class="sheet"><div class="grab"></div><div class="t">Review transfer</div>
-      <dl class="rows"><dt>To</dt><dd>CHIDI EZE</dd><dt>Bank</dt><dd>Access Bank · ····6789</dd><dt>They get</dt><dd>₦50,000</dd></dl><div class="line"></div>
+      <dl class="rows"><dt>To</dt><dd>TUNDE ADEBAYO</dd><dt>Bank</dt><dd>Access Bank · ····6789</dd><dt>They get</dt><dd>₦50,000</dd></dl><div class="line"></div>
       <dl class="rows"><dt>Network fee</dt><dd>Covered by Kobocent</dd></dl>
       <div class="hold" id="hold"><div class="fill" id="fill"></div><span id="hl">Hold to send ₦50,000</span><span class="tw" id="hb" style="display:none">${tree('t4', 20, true)}Starting…</span></div>
       <div class="hint">Press and hold so nothing is sent by accident.</div></div>`));
     const s5 = add(el(`<div class="scr">${status}<div class="done"><div class="tick" id="tick">${ic.check(50)}</div>
-      <div class="t" id="dt">₦50,000 sent to CHIDI EZE</div><div class="b" id="db">Access Bank · landed in seconds</div></div></div>`));
+      <div class="t" id="dt">₦50,000 sent to TUNDE ADEBAYO</div><div class="b" id="db">Access Bank · landed in seconds</div></div></div>`));
 
     const PIN = [4.1, 4.45, 4.8, 5.15, 5.5, 5.85], KEYS = [2, 7, 1, 9, 3, 5];
     PIN.forEach((tt, k) => tapAt(tt, $(`.kp [data-d="${KEYS[k]}"]`, s1)));
