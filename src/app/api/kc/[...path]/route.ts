@@ -13,6 +13,7 @@ const ALLOWED: Record<string, Array<'GET' | 'POST'>> = {
   'wallet': ['GET'],
   'wallet/addresses': ['GET'],
   'history': ['GET'],
+  'year': ['GET'],   // "Your year with Kobocent" (Christmas 2026)
   'shift': ['GET'],
   'statement.pdf': ['GET'],
   'wallet/import': ['POST'],

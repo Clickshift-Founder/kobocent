@@ -9,6 +9,7 @@ import {
 import { SectionTitle, Skeleton, Sheet, ActivityRow, EmptyState, CopyButton } from '@/components/app/ui';
 import { IconPlus, IconSend, IconBolt, IconBank, IconLeaf, IconBridge, IconChart, IconGlobe, IconCard, IconEye, IconTelegram, IconGift, IconChevron, IconSwap, IconWallet, IconTrophy } from '@/components/app/Icons';
 import { InstallCard } from '@/components/app/InstallCard';
+import { ChristmasCard } from '@/components/app/Festive';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { requestPinToken } from '@/lib/pin';
 import { useInvite } from '@/lib/useInvite';
@@ -127,6 +128,9 @@ export default function HomePage() {
         <p className="muted text-[14px]">{greeting()}{profile?.firstName ? ',' : ''}</p>
         <h1 className="h-display text-[28px] sm:text-[32px]">{profile?.firstName || 'Welcome'} 👋</h1>
       </div>
+
+      {/* Christmas 2026: Merry Christmas + Your year with Kobocent (renders nothing outside the season) */}
+      <ChristmasCard name={profile?.firstName} />
 
       {/* Balance */}
       <section data-tour="balance" className="relative overflow-hidden rounded-3xl bg-terracotta text-white p-6 sm:p-8 shadow-card">

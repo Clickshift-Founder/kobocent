@@ -1,4 +1,5 @@
 'use client';
+import { BusyMark, FestiveOr } from '@/components/app/Festive';
 import { useEffect, useRef, useState } from 'react';
 import { CopyButton } from '@/components/app/ui';
 import { IconShield } from '@/components/app/Icons';
@@ -87,7 +88,7 @@ export function HoldToConfirm({ label, onConfirm, busy }: { label: string; onCon
       style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}>
       <span className="absolute inset-y-0 left-0 bg-terracotta" style={{ width: `${(busy ? 1 : p) * 100}%`, transition: p === 0 ? 'width 0.25s ease' : 'none' }} />
       <span className="relative flex items-center justify-center gap-2 text-[16px]">
-        {busy ? <><span className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />Starting…</> : label}
+        {busy ? <><BusyMark />Starting…</> : label}
       </span>
     </button>
   );
@@ -105,7 +106,7 @@ export function Outcome({ tone, title, body, reference, signature, explorerUrl, 
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="m5 12 5 5 9-10" style={{ strokeDasharray: 24, strokeDashoffset: 24, animation: 'kcDraw 0.6s 0.15s ease forwards' }} />
           </svg>
-        ) : tone === 'error' ? <span className="text-[34px] font-bold">!</span> : <IconShield size={36} />}
+        ) : tone === 'error' ? <span className="text-[34px] font-bold">!</span> : tone === 'info' ? <FestiveOr size={44}><IconShield size={36} /></FestiveOr> : <IconShield size={36} />}
       </div>
       <h2 className="font-display text-[26px] font-bold text-ink dark:text-cream-warm mt-5 leading-tight">{title}</h2>
       <p className="muted text-[15px] leading-relaxed mt-2 max-w-sm mx-auto">{body}</p>

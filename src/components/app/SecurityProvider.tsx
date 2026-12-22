@@ -1,4 +1,5 @@
 'use client';
+import { ChristmasSplash, useChristmasSplash } from '@/components/app/Festive';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { kc, KcError, clearProfile, type Account } from '@/lib/kc';
@@ -141,10 +142,14 @@ export function SecurityProvider({ children }: { children: React.ReactNode }) {
   const closeNudge = () => { set(sessionStorage, NUDGED, '1'); setNudge(null); };
   const setupLater = () => { set(sessionStorage, SETUP_LATER, '1'); setSetup(false); };
 
+  // Christmas (2026-12-22): once a day, right after the app is open and unlocked.
+  const splash = useChristmasSplash(!!sec && !locked && (!lockOn || get(sessionStorage, UNLOCKED) === '1'));
+
   return (
     <>
       <ProtectionBanner p={sec?.protection} />
       {children}
+      {splash.show && <ChristmasSplash onDone={splash.close} />}
       {locked && lockOn && <LockScreen accountId={account?.id} canReset={!!sec?.canResetPin} needsAnswersFirst={!!sec?.needsAnswers} forgotNeedsAnswers={!!sec?.resetNeedsAnswers} onUnlock={unlock}
         onForgot={(token) => { setResetToken(token || null); setAsk({ mode: 'setup', reason: 'reset' }); }} onSignOut={() => signOut(router)} onAnswered={load} />}
       <Sheet top open={!!ask} onClose={() => { if (ask?.reason === 'first' && !savedToken.current) set(sessionStorage, SETUP_LATER, '1'); if (ask?.reason === 'payment') finishAsk(savedToken.current); else { savedToken.current = null; setResetToken(null); setAsk(null); } }}
