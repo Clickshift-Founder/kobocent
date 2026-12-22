@@ -23,6 +23,9 @@ amounts, drawn in the browser frame by frame, so they can be re-rendered wheneve
 | 17 `?v=17` | Get paid from abroad: Crypto tab, copy the Solana address, "Money in" 1,150 USDC, withdraw $500 → ₦740,000, bank alert | `public/videos/get-paid-abroad.mp4` |
 | 18 `?v=18` | Invite friends: Rewards, copy invite link, referral commission rows, 20% of fees, referral counts (no points figure: it is live data) | `public/videos/invite.mp4` |
 | 19 `?v=19` | Statement: Activity, 30 → 90 days, Statement, the PDF (layout of clickbot statementEngine.js), visas / loans / accounting | `public/videos/statement.mp4` |
+| 21 `?v=21` | Christmas 2026: unlock with the PIN, the Christmas splash, the home card, Your year with Kobocent, a bank transfer with the tree on Hold to send (mirrors Festive.tsx, LockScreen, year/page.tsx) | social only: Desktop\Kobocent Global\Kobocent Videos\Kobocent - Merry Christmas 2026.mp4 |
+
+**Festive flyers (2026-12-22):** `flyer.html?k=xmas|ny&w=&h=` + `node flyers.mjs` render Merry Christmas and Happy New Year 2027 at 4:5, 9:16 and 16:9 into out/; copies in Desktop\Kobocent Global\Kobocent Marketing Designs\Festive 2026.
 
 The catalogue page is **/videos** (`src/app/videos/page.tsx`), fed by `src/data/videos.ts`; the landing page shows the first three.
 **Film 4 was rebuilt on 2026-11-17 to mirror the real screens** (founder: the first cut did not): buy in `TradePanel`

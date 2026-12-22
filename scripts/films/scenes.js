@@ -1,5 +1,5 @@
 /* Kobocent films: deterministic scenes. window.seek(t) draws the frame at t seconds; window.VIDEO = { dur, sfx }.
-   ?v=1 bills · ?v=2 withdraw · ?v=3 Kobo Pal · ?v=4 trading · ?v=5 Earn · ?v=6 cashback · ?v=7 send to wallet · ?v=8 first deposit · ?v=9 freeze and new wallet · ?v=10 send to bank · ?v=11 bridge · ?v=12 swap · ?v=13 crypto deposit · ?v=14 bridge out · ?v=15 chain to chain · ?v=16 move to a new wallet · ?v=17 get paid from abroad · ?v=18 invite friends · ?v=19 your statement. Every amount is an illustration (the end card says so). */
+   ?v=1 bills · ?v=2 withdraw · ?v=3 Kobo Pal · ?v=4 trading · ?v=5 Earn · ?v=6 cashback · ?v=7 send to wallet · ?v=8 first deposit · ?v=9 freeze and new wallet · ?v=10 send to bank · ?v=11 bridge · ?v=12 swap · ?v=13 crypto deposit · ?v=14 bridge out · ?v=15 chain to chain · ?v=16 move to a new wallet · ?v=17 get paid from abroad · ?v=18 invite friends · ?v=19 your statement · ?v=21 Christmas 2026. Every amount is an illustration (the end card says so). */
 (() => {
   const V = Number(new URLSearchParams(location.search).get('v') || 1);
   const $ = (s, r = document) => r.querySelector(s);
@@ -1235,6 +1235,155 @@
       const z = io(p(t, 15.6, 16.6)) * (1 - io(p(t, 20.4, 21.2)));
       $('#pg19').style.transform = `scale(${lerp(1, 1.06, z)})`; $('#pg19').style.transformOrigin = '50% 0';
       [...uses.children].forEach((u, k) => rise(u, t, 21.2 + k * 0.5, 0.45, 18));
+    };
+  }
+
+  if (V === 21) {
+    // Christmas 2026 (founder, 2026-12-22): unlock → Christmas splash → home card → "Your year with Kobocent" → a payment
+    // with the tree spinner. Mirrors kobocent-web Festive.tsx, SecurityProvider LockScreen, PinPad, money.tsx HoldToConfirm
+    // and app/year/page.tsx (labels copied). Every figure is an illustration.
+    DUR = 31; END = 24.8; FINE = 'Screens are illustrations. Amounts vary.';
+    HOOK = ['Merry Christmas', 'from all of us at Kobocent.'];
+    CAPS = [[3.1, 7.0, 'Unlock', 'Enter your <em>PIN</em>'], [7.0, 10.6, 'Surprise', 'A little <em>Christmas</em><br>hello.'], [10.6, 13.4, 'Home', 'Tap <em>your year</em><br>with Kobocent'],
+      [13.4, 19.5, 'Your year', 'Everything you did,<br><em>added up</em>.'], [19.5, 24.5, 'In progress', 'A little tree<br><em>while it sends</em>.']];
+    const css = document.createElement('style');
+    css.textContent = `
+      .lk { display:flex; flex-direction:column; align-items:center; padding:150px 22px 0; }
+      .lk .sh { width:64px; height:64px; border-radius:16px; background:#F6E3DA; color:#C1502E; display:grid; place-items:center; }
+      .lk h2 { font-family:'Fraunces',serif; font-weight:700; font-size:24px; margin-top:16px; }
+      .lk p { color:#6B5D52; font-size:14px; margin-top:4px; }
+      .dots { display:flex; gap:12px; margin:20px 0 26px; } .dots i { width:14px; height:14px; border-radius:50%; border:2px solid #E4D8C6; }
+      .dots i.on { background:#C1502E; border-color:#C1502E; }
+      .kp { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:300px; }
+      .kp div { height:64px; border-radius:16px; background:#F0E6D8; display:grid; place-items:center; font-size:24px; font-weight:600; }
+      .kp div.x { background:transparent; color:#6B5D52; font-size:20px; } .kp div.n { background:transparent; }
+      .lk .fz { margin-top:22px; color:#C1502E; font-weight:600; font-size:14px; } .lk .fr { margin-top:12px; color:#B84A40; font-weight:600; font-size:14px; }
+      .spl { position:absolute; inset:0; z-index:40; background:rgba(28,24,21,.55); overflow:hidden; }
+      .spl .bit { position:absolute; top:0; }
+      .spl .mid { position:absolute; left:0; right:0; top:250px; text-align:center; }
+      .spl .tc { width:96px; height:96px; border-radius:50%; background:#F7F3EE; display:grid; place-items:center; margin:0 auto 12px; }
+      .rib { position:relative; display:inline-block; padding:12px 32px; border-radius:12px; background:#C1502E; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+      .rib b { font-family:'Fraunces',serif; font-weight:700; font-size:30px; color:#fff; }
+      .rib:before, .rib:after { content:''; position:absolute; top:8px; height:100%; width:24px; background:#9A3E22; z-index:-1; }
+      .rib:before { left:-16px; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%); } .rib:after { right:-16px; clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%); }
+      .spl .ty { color:rgba(255,255,255,.92); font-size:15px; margin-top:12px; }
+      .xc { position:relative; overflow:hidden; border-radius:24px; padding:18px 20px; background:#58834C; color:#fff; margin-top:16px; }
+      .xc .k { font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.8); }
+      .xc .h1 { font-family:'Fraunces',serif; font-weight:700; font-size:22px; line-height:1.15; margin-top:4px; }
+      .xc .go { display:inline-flex; margin-top:12px; border-radius:999px; background:rgba(255,255,255,.16); padding:8px 15px; font-weight:600; font-size:14px; }
+      .xc .tr { position:absolute; right:-10px; bottom:-12px; }
+      .yr { position:absolute; left:0; right:0; top:112px; padding:0 18px; }
+      .yhero { border-radius:24px; background:#F0E6D8; padding:22px; text-align:center; }
+      .yhero .n { font-family:'Fraunces',serif; font-weight:700; font-size:44px; line-height:1; margin-top:10px; }
+      .yhero p { color:#6B5D52; font-size:15px; margin-top:8px; }
+      .yc { border-radius:24px; padding:22px; color:#fff; margin-top:14px; }
+      .yc .k { font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.75); }
+      .yc .v { font-family:'Fraunces',serif; font-weight:700; font-size:34px; line-height:1.1; margin-top:8px; }
+      .yc p { font-size:14.5px; color:rgba(255,255,255,.86); margin-top:8px; line-height:1.45; }
+      .ybm { border-radius:24px; padding:22px; margin-top:14px; background:#fff; border:1px solid #E4D8C6; }
+      .ybm .k { font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#6B5D52; }
+      .ybm .v { font-family:'Fraunces',serif; font-weight:700; font-size:30px; margin-top:4px; }
+      .bars { display:flex; align-items:flex-end; gap:6px; height:96px; margin-top:16px; } .bars div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+      .bars i { width:100%; border-radius:4px 4px 0 0; background:#E4D8C6; } .bars span { font-size:10.5px; color:#6B5D52; margin-top:4px; }
+      .hold .tw { display:inline-flex; align-items:center; gap:8px; }
+      .ptop { position:absolute; left:0; right:0; top:0; padding:64px 18px 10px; background:#F7F3EE; z-index:3; }
+      .ptop .t { font-family:'Fraunces',serif; font-weight:700; font-size:24px; } .ptop .s { color:#6B5D52; font-size:13.5px; }
+    `;
+    document.head.appendChild(css);
+    $('#e2').innerHTML = 'Merry Christmas,<br>and a happy 2027.';
+
+    // the tree from Festive.tsx TreeSpinner, drawn at time t (sway, star, twinkle)
+    const tree = (id, size, light = false) => `<svg id="${id}" width="${size}" height="${size}" viewBox="0 0 24 24" style="transform-origin:50% 90%;overflow:visible">
+      <path d="M12 3 5 13h3.5L5 18h14l-3.5-5H19L12 3Z" fill="${light ? '#FFFFFF' : '#58834C'}"/><rect x="10.5" y="18" width="3" height="3" rx=".6" fill="${light ? '#FFFFFF' : '#6B5D52'}"/>
+      <path class="st" d="M12 1.2l.8 1.6 1.8.3-1.3 1.2.3 1.8L12 5.3l-1.6.8.3-1.8-1.3-1.2 1.8-.3z" fill="#B68B2A" style="transform-origin:12px 3.6px"/>
+      ${[[10, 10, 0], [14, 12.5, .3], [9, 15, .6], [15, 16, .9], [12, 14, 1.2]].map(([x, y, d], i) => `<circle class="lt" data-d="${d}" cx="${x}" cy="${y}" r="1" fill="${i % 2 ? '#B68B2A' : (light ? '#C1502E' : '#F0E6D8')}"/>`).join('')}</svg>`;
+    const animTree = (node, t) => {
+      if (!node) return;
+      node.style.transform = `rotate(${3 * Math.sin((t / 1.6) * Math.PI * 2 - Math.PI / 2) * -1}deg)`;
+      const st = node.querySelector('.st'); st.style.transform = `scale(${1 + 0.15 * Math.sin((t / 1.2) * Math.PI * 2)})`;
+      node.querySelectorAll('.lt').forEach((l) => { const d = Number(l.dataset.d); l.style.opacity = 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(((t - d) / 1) * Math.PI * 2)); });
+    };
+
+    // 1 · lock screen (SecurityProvider LockScreen + PinPad)
+    const s1 = add(el(`<div class="scr">${status}<div class="lk">
+      <div class="sh">${I.svg('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>', 30)}</div>
+      <h2>Enter your PIN</h2><p>Kobocent is locked to keep your money safe.</p>
+      <div class="dots" id="dots">${'<i></i>'.repeat(6)}</div>
+      <div class="kp">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<div data-d="${d}">${d}</div>`).join('')}<div class="n"></div><div data-d="0">0</div><div class="x">⌫</div></div>
+      <div class="fz">Forgot PIN? Set a new one</div><div class="fr">Lost this phone? Freeze your account</div></div></div>`));
+    // 2 · home with the Christmas card
+    const s2 = add(home('$248.60'));
+    $('.name', s2).textContent = 'Ada 👋';
+    const card = el(`<div class="xc" id="xc"><div class="k">Season’s greetings</div><div class="h1">Merry Christmas, Ada 🎄</div><div class="go">See your year with Kobocent →</div><div class="tr">${tree('t2', 96, true)}</div></div>`);
+    $('.pad', s2).insertBefore(card, $('.bal', s2));
+    // 3 · splash (ChristmasSplash): confetti, tree, ribbon
+    const spl = add(el(`<div class="spl"><div class="mid" id="mid"><div class="tc">${tree('t1', 64)}</div><div class="rib"><b>Merry Christmas</b></div><div class="ty">Thank you for spending this year with Kobocent</div></div></div>`));
+    const bits = Array.from({ length: 42 }, (_, i) => {
+      const r = (n) => (Math.sin(i * 9301 + n * 49297) + 1) / 2;
+      const b = { left: r(1) * 100, delay: r(2) * 1.2, dur: 2.2 + r(3) * 1.6, dx: (r(4) - 0.5) * 120, round: i % 3 === 0, w: 6 + r(5) * 6 };
+      b.n = el(`<span class="bit" style="left:${b.left}%;width:${b.w}px;height:${b.round ? b.w : b.w * 1.6}px;background:${['#C1502E', '#58834C', '#B68B2A', '#FFFFFF'][i % 4]};border-radius:${b.round ? '50%' : '2px'}"></span>`);
+      spl.appendChild(b.n); return b;
+    });
+    // 4 · Your year with Kobocent (app/year/page.tsx)
+    const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], MV = [3, 5, 4, 8, 7, 10, 12, 11, 15, 24, 21, 28];
+    const s3 = add(el(`<div class="scr" style="overflow:hidden">${status}
+      <div class="ptop"><div class="t">Your year with Kobocent</div><div class="s">2026, added up</div></div>
+      <div class="yr" id="yr">
+        <div class="yhero"><div style="width:72px;margin:0 auto">${tree('t3', 72)}</div><div class="n" id="ya">0</div><p>things you did with Kobocent this year</p></div>
+        <div class="yc" style="background:#C1502E"><div class="k">Where it started</div><div class="v">14 February</div><p>Your first move with Kobocent in 2026.</p></div>
+        <div class="yc" style="background:#58834C"><div class="k">Paid from your wallet</div><div class="v" id="yp">₦0</div><p>To bank accounts, bills and your own bank, in seconds each time.</p></div>
+        <div class="yc" style="background:#20211F"><div class="k">People you paid</div><div class="v" id="yq">0 people</div><p>37 bank transfers in all.</p></div>
+        <div class="yc" style="background:#B68B2A"><div class="k">Bills sorted</div><div class="v" id="yb">0 bills</div><p>Most often: MTN airtime.</p></div>
+        <div class="ybm"><div class="k">Your busiest month</div><div class="v">December</div>
+          <div class="bars">${MV.map((n, m) => `<div><i data-h="${(n / 28) * 100}" style="height:2%;${m === 11 ? 'background:#C1502E' : ''}"></i><span>${MON[m]}</span></div>`).join('')}</div></div>
+        <div class="yc" style="background:#58834C;text-align:center"><div class="v" style="font-size:26px">Merry Christmas 🎄</div><p>Thank you for building your money life with us. Here’s to an even better 2027.</p></div>
+      </div></div>`));
+    // 5 · a payment in progress (Send to bank review + HoldToConfirm with the tree)
+    const s4 = add(el(`<div class="scr">${status}<div class="ph"><div class="back">${ic.back}</div><div class="t">Send to bank</div></div>
+      <div class="field"><div class="eyebrow">To</div><div class="card" style="margin-top:8px"><b>CHIDI EZE</b><div style="color:#6B5D52;font-size:13.5px;margin-top:2px">Access Bank · 0123 456 789</div></div></div>
+      <div class="field"><div class="eyebrow">Amount</div><div class="input">₦50,000</div></div></div>`));
+    const dim = add(el('<div class="dim"></div>'));
+    const sh = add(el(`<div class="sheet"><div class="grab"></div><div class="t">Review transfer</div>
+      <dl class="rows"><dt>To</dt><dd>CHIDI EZE</dd><dt>Bank</dt><dd>Access Bank · ····6789</dd><dt>They get</dt><dd>₦50,000</dd></dl><div class="line"></div>
+      <dl class="rows"><dt>Network fee</dt><dd>Covered by Kobocent</dd></dl>
+      <div class="hold" id="hold"><div class="fill" id="fill"></div><span id="hl">Hold to send ₦50,000</span><span class="tw" id="hb" style="display:none">${tree('t4', 20, true)}Starting…</span></div>
+      <div class="hint">Press and hold so nothing is sent by accident.</div></div>`));
+    const s5 = add(el(`<div class="scr">${status}<div class="done"><div class="tick" id="tick">${ic.check(50)}</div>
+      <div class="t" id="dt">₦50,000 sent to CHIDI EZE</div><div class="b" id="db">Access Bank · landed in seconds</div></div></div>`));
+
+    const PIN = [4.1, 4.45, 4.8, 5.15, 5.5, 5.85], KEYS = [2, 7, 1, 9, 3, 5];
+    PIN.forEach((tt, k) => tapAt(tt, $(`.kp [data-d="${KEYS[k]}"]`, s1)));
+    tapAt(12.6, $('#xc .go'));
+    holdAt(21.0, 22.2, $('#hold'));
+    sfx.push({ t: 6.35, k: 'success' }, { t: 6.6, k: 'whoosh' }, { t: 10.2, k: 'swish' }, { t: 12.9, k: 'whoosh' }, { t: 13.7, k: 'coin' }, { t: 14.3, k: 'coin' }, { t: 15.7, k: 'coin' }, { t: 20.0, k: 'whoosh' }, { t: 23.5, k: 'success' }, { t: 24.0, k: 'ding' });
+    const count = (node, t, a, d, v, fmt) => { node.textContent = fmt(v * out3(p(t, a, a + d))); };
+
+    draw = (t) => {
+      // lock → splash → home
+      $('#dots').querySelectorAll('i').forEach((d, k) => { d.className = t >= PIN[k] + 0.05 ? 'on' : ''; });
+      set(s1, 1 - p(t, 6.3, 6.6), '');  s1.style.visibility = t < 6.6 ? 'visible' : 'hidden';
+      s2.style.visibility = t >= 6.3 ? 'visible' : 'hidden'; if (t < 12.9) set(s2, 1, '');
+      const so = p(t, 6.4, 6.75) * (1 - p(t, 9.9, 10.4));
+      spl.style.opacity = so; spl.style.visibility = so > 0 ? 'visible' : 'hidden';
+      const rq = p(t, 6.5, 7.2); $('#mid').style.transform = `scale(${rq <= 0 ? 0.6 : lerp(0.6, 1, back(rq))}) rotate(${lerp(-6, 0, out3(rq))}deg)`; $('#mid').style.opacity = c(rq * 2);
+      for (const b of bits) { const q = (t - 6.5 - b.delay) / b.dur; b.n.style.transform = `translate3d(${b.dx * c(q)}px, ${lerp(-84, 930, c(q))}px, 0) rotate(${720 * c(q)}deg)`; b.n.style.opacity = q > 0 && q < 1 ? 1 : 0; }
+      rise(card, t, 10.3, 0.5, 18);
+      animTree($('#t1'), t); animTree($('#t2'), t); animTree($('#t3'), t); animTree($('#t4'), t);
+      // year page
+      slide(s3, t, 12.9, s2);
+      const sc = io(p(t, 15.0, 19.3)); $('#yr').style.transform = `translateY(${lerp(0, -540, sc)}px)`;
+      count($('#ya'), t, 13.3, 1.2, 148, (n) => Math.round(n).toLocaleString('en-NG'));
+      count($('#yp'), t, 13.6, 1.4, 1284500, naira);
+      count($('#yq'), t, 14.2, 1.0, 23, (n) => `${Math.round(n)} people`);
+      count($('#yb'), t, 15.6, 1.0, 41, (n) => `${Math.round(n)} bills`);
+      $('#yr').querySelectorAll('.bars i').forEach((b, k) => { b.style.height = Math.max(2, Number(b.dataset.h) * out3(p(t, 17.6 + k * 0.05, 18.4 + k * 0.05))) + '%'; });
+      // payment
+      slide(s4, t, 19.6, s3);
+      sheetIn(dim, sh, t, 20.1, 23.2);
+      $('#fill').style.width = 100 * p(t, 21.0, 22.2) + '%';
+      const busy = t >= 22.2 && t < 23.3; $('#hl').style.display = busy ? 'none' : ''; $('#hb').style.display = busy ? 'inline-flex' : 'none';
+      slide(s5, t, 23.3, s4);
+      pop($('#tick'), t, 23.5, 0.5); rise($('#dt'), t, 23.7, 0.4, 14); rise($('#db'), t, 23.9, 0.4, 14);
     };
   }
 

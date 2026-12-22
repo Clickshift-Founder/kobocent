@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Inter:wght@400;500;600;700&display=block">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow:hidden}
+body{font-family:Inter,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
+.pf{font-family:'Playfair Display',serif;letter-spacing:-.02em}
+.wrap{position:absolute;inset:0;overflow:hidden}
+.top{position:absolute;left:72px;top:64px;display:flex;align-items:center;gap:18px;font-family:'Playfair Display',serif;font-weight:800;font-size:40px}
+.foot{position:absolute;left:72px;right:72px;bottom:56px;display:flex;justify-content:space-between;align-items:center;padding-top:28px;border-top:1.5px solid rgba(255,255,255,.28);font-size:22px}
+.foot b{font-size:30px;font-weight:700}
+.mid{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 80px}
+.h{font-weight:900;line-height:.95}
+.sub{font-size:31px;line-height:1.42;max-width:860px}
+.cta{display:inline-block;border-radius:999px;font-weight:700;font-size:34px;padding:26px 52px}
+</style></head><body><div class="wrap" id="w"></div>
+<script>
+const q=new URLSearchParams(location.search), K=q.get('k')||'xmas', W=+q.get('w')||1080, H=+q.get('h')||1350;
+document.body.style.width=W+'px';document.body.style.height=H+'px';
+const tall=H/W>1.5, wide=W>H;
+const mark=(s,ring,dot,hole)=>`<svg width="${s}" height="${s*0.62}" viewBox="0 0 120 74"><circle cx="38" cy="37" r="30" fill="none" stroke="${ring}" stroke-width="9"/><circle cx="90" cy="37" r="20" fill="${dot}"/><circle cx="90" cy="37" r="6.5" fill="${hole}"/></svg>`;
+// deterministic random
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const w=document.getElementById('w');
+if(K==='xmas'){
+  w.style.background='radial-gradient(900px 900px at 50% 38%, #CF5D38 0%, #C1502E 45%, #9A3E22 100%)';
+  w.style.color='#FFF8F0';
+  // snow / confetti
+  let snow='';for(let i=0;i<110;i++){const x=rnd()*W,y=rnd()*H,r=2+rnd()*5,o=.25+rnd()*.5;snow+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#FFF8F0" opacity="${o}"/>`;}
+  // tree made of tiers, ornaments are Kobocent marks
+  const tw=tall?600:wide?340:470, th=tw*1.12;
+  let orn='';const pts=[[.5,.30,'#FFE3B8'],[.38,.47,'#FFF8F0'],[.62,.52,'#FFE3B8'],[.30,.68,'#FFE3B8'],[.52,.70,'#FFF8F0'],[.72,.74,'#FFF8F0'],[.42,.86,'#FFF8F0'],[.62,.88,'#FFE3B8'],[.22,.87,'#FFF8F0'],[.80,.90,'#FFE3B8']];
+  for(const [x,y,c] of pts){orn+=`<g transform="translate(${x*tw-22},${y*th-14}) scale(.38)"><circle cx="38" cy="37" r="30" fill="none" stroke="${c}" stroke-width="10"/><circle cx="90" cy="37" r="20" fill="${c}"/><circle cx="90" cy="37" r="6.5" fill="#3F6B35"/></g>`;}
+  let lights='';for(let i=0;i<26;i++){const yy=.2+rnd()*.75, half=(yy-.1)*.5;const xx=.5+(rnd()*2-1)*half*.85;lights+=`<circle cx="${xx*tw}" cy="${yy*th}" r="${4+rnd()*3}" fill="${['#FFD27A','#FFF8F0','#F2A07B'][i%3]}"/>`;}
+  const tree=`<svg width="${tw}" height="${th+40}" viewBox="0 -40 ${tw} ${th+40}">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E9A5E"/><stop offset="1" stop-color="#3F6B35"/></linearGradient></defs>
+    <path d="M${tw*.5} ${th*.06} L${tw*.70} ${th*.36} L${tw*.62} ${th*.36} L${tw*.84} ${th*.64} L${tw*.74} ${th*.64} L${tw} ${th*.95} L0 ${th*.95} L${tw*.26} ${th*.64} L${tw*.16} ${th*.64} L${tw*.38} ${th*.36} L${tw*.30} ${th*.36} Z" fill="url(#g)"/>
+    <path d="M${tw*.30} ${th*.36} Q${tw*.5} ${th*.44} ${tw*.70} ${th*.36}" stroke="#FFE3B8" stroke-width="5" fill="none" opacity=".8"/>
+    <path d="M${tw*.16} ${th*.64} Q${tw*.5} ${th*.74} ${tw*.84} ${th*.64}" stroke="#FFE3B8" stroke-width="5" fill="none" opacity=".8"/>
+    ${lights}${orn}
+    <rect x="${tw*.44}" y="${th*.95}" width="${tw*.12}" height="${th*.07}" rx="6" fill="#5A3B2A"/>
+    <g transform="translate(${tw*.5},${th*.04})"><path d="M0 -44 L12 -14 L44 -12 L19 8 L28 40 L0 22 L-28 40 L-19 8 L-44 -12 L-12 -14 Z" fill="#FFD27A"/></g>
+  </svg>`;
+  const gifts=`<svg width="360" height="80" viewBox="0 0 360 80"><rect x="20" y="14" width="96" height="66" rx="8" fill="#FFF8F0"/><rect x="61" y="14" width="14" height="66" fill="#C1502E"/><rect x="20" y="40" width="96" height="12" fill="#C1502E"/><rect x="244" y="28" width="86" height="52" rx="8" fill="#FFD27A"/><rect x="280" y="28" width="14" height="52" fill="#3F6B35"/><rect x="128" y="44" width="62" height="36" rx="6" fill="#3F6B35"/><rect x="153" y="44" width="12" height="36" fill="#FFD27A"/></svg>`;
+  w.innerHTML=`<svg class="abs" style="position:absolute;inset:0" width="${W}" height="${H}">${snow}
+    <circle cx="${W*.9}" cy="${H*.1}" r="${W*.36}" fill="none" stroke="#FFF8F0" stroke-opacity=".07" stroke-width="80"/>
+    <circle cx="${W*.08}" cy="${H*.82}" r="${W*.24}" fill="none" stroke="#FFF8F0" stroke-opacity=".07" stroke-width="70"/></svg>
+    <div class="top">${mark(70,'#FFE3B8','#FFE3B8','#C1502E')}<span>Kobocent</span></div>
+    <div class="mid" style="top:${tall?290:wide?110:140}px">
+      ${wide?'':`<div style="margin-bottom:-30px">${tree}</div><div style="margin-top:-50px">${gifts}</div>`}
+      <div class="pf h" style="font-size:${tall?150:wide?128:112}px;margin-top:${tall?40:wide?40:18}px">Merry</div>
+      <div class="pf h" style="font-size:${tall?168:wide?140:124}px;font-style:italic;color:#FFE3B8">Christmas</div>
+      <div class="sub" style="margin-top:${tall?40:26}px;color:#FFEBDD">Thank you for trusting us with your money this year. From all of us at Kobocent, warm wishes to you and everyone you love.</div>
+    </div>
+    ${wide?`<div style="position:absolute;right:90px;bottom:150px">${tree}</div>`:''}
+    <div class="foot"><b style="color:#FFE3B8">kobocent.com</b><span>Multichain, powered by stablecoins.</span></div>`;
+  if(wide){const m=w.querySelector('.mid');m.style.right='auto';m.style.width=W*.6+'px';m.style.alignItems='flex-start';m.style.textAlign='left';m.style.padding='0 0 0 72px';m.style.top='150px';}
+} else {
+  w.style.background='radial-gradient(1000px 900px at 50% 30%, #2A231F 0%, #1C1815 60%, #120F0D 100%)';
+  w.style.color='#F7F3EE';
+  // fireworks: bursts of rays with Kobocent ring at the centre
+  const burst=(cx,cy,R,col,n)=>{let s='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2, r1=R*.32, r2=R*(.8+rnd()*.2);s+=`<line x1="${cx+Math.cos(a)*r1}" y1="${cy+Math.sin(a)*r1}" x2="${cx+Math.cos(a)*r2}" y2="${cy+Math.sin(a)*r2}" stroke="${col}" stroke-width="${3+rnd()*3}" stroke-linecap="round" opacity="${.55+rnd()*.45}"/><circle cx="${cx+Math.cos(a)*(r2+12)}" cy="${cy+Math.sin(a)*(r2+12)}" r="${2.5+rnd()*2.5}" fill="${col}"/>`;}return s+`<circle cx="${cx}" cy="${cy}" r="${R*.14}" fill="none" stroke="${col}" stroke-width="6"/>`;};
+  let stars='';for(let i=0;i<140;i++){stars+=`<circle cx="${rnd()*W}" cy="${rnd()*H}" r="${.8+rnd()*2.2}" fill="#F7F3EE" opacity="${.15+rnd()*.5}"/>`;}
+  let conf='';for(let i=0;i<(wide?0:70);i++){const x=rnd()*W,y=H*(tall?.82:.8)+rnd()*H*.1,c=['#C1502E','#B68B2A','#E8895F','#F0E6D8','#58834C'][i%5];conf+=`<rect x="${x}" y="${y}" width="${8+rnd()*8}" height="${14+rnd()*10}" rx="2" fill="${c}" opacity=".85" transform="rotate(${rnd()*180} ${x} ${y})"/>`;}
+  const s=wide?0.8:1;
+  w.innerHTML=`<svg style="position:absolute;inset:0" width="${W}" height="${H}">${stars}
+    ${burst(W*.16,H*(tall?.2:wide?.42:.25),140*s,'#E8895F',22)}${burst(W*.84,H*(tall?.13:.13),120*s,'#D9B36A',18)}${tall?burst(W*.8,H*.3,80,'#C1502E',16):''}${wide?burst(W*.88,H*.62,90*s,'#C1502E',16):''}${conf}</svg>
+    <div class="top">${mark(70,'#E8895F','#E8895F','#1C1815')}<span>Kobocent</span></div>
+    <div class="mid" style="top:${tall?700:wide?120:380}px">
+      <div style="font-size:30px;letter-spacing:.32em;text-transform:uppercase;font-weight:600;color:#E8895F">Happy New Year</div>
+      <div class="pf h" style="font-size:${tall?360:wide?250:300}px;margin-top:10px;background:linear-gradient(180deg,#F3D79B 0%,#D9A84E 55%,#B68B2A 100%);-webkit-background-clip:text;color:transparent;line-height:1">2027</div>
+      <div class="pf" style="font-size:${tall?64:54}px;font-style:italic;font-weight:700;margin-top:6px;color:#F7F3EE">New year. Same promise.</div>
+      <div class="sub" style="margin-top:28px;color:#D9CFC4">Your money, moving in seconds. Bills, bank transfers and digital dollars, all from one app. Thank you for an amazing 2026.</div>
+      <div class="cta" style="margin-top:${tall?60:40}px;background:#C1502E;color:#fff">Start 2027 at kobocent.com</div>
+    </div>
+    <div class="foot" style="border-color:rgba(247,243,238,.18)"><b style="color:#E8895F">kobocent.com</b><span style="color:#D9CFC4">Multichain, powered by stablecoins.</span></div>`;
+  if(wide){const m=w.querySelector('.mid');m.style.top='110px';}
+}
+</script></body></html>
