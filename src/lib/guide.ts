@@ -20,7 +20,7 @@ export const TOUR: TourStep[] = [
     target: 'balance',
     title: 'Your balance',
     body: 'Everything you hold, in US dollars. Most of it is usually USDC or USDT — stablecoins that stay worth one dollar each.',
-    bullets: ['Tap the eye to hide your balance when someone is looking over your shoulder.', 'Your balance refreshes on its own, including payments you make on Telegram.'],
+    bullets: ['Tap the eye to hide your balance when someone is looking over your shoulder. Settings can make it ask for your PIN to show it again.', 'Your balance refreshes on its own, including payments you make on Telegram.'],
   },
   {
     target: 'add-money',
@@ -125,10 +125,10 @@ export interface Tip { key: string; version: number; title: string; intro: strin
 
 /** First-visit tips, matched by route (longest prefix wins). */
 export const TIPS: Array<{ route: string } & Tip> = [
-  { route: '/app/add-money', key: 'add-money', version: 3, title: 'Adding money',
+  { route: '/app/add-money', key: 'add-money', version: 4, title: 'Adding money',
     intro: 'Bring money into Kobocent — naira from your bank, or crypto from another wallet.',
     steps: ['Bank transfer: verify your BVN or NIN once to get your own account number.', 'Send any amount from your bank app to that number. We notice it and credit USDC, usually in seconds.', 'Crypto: switch to the Crypto tab. Copy the address for the right network, or let the sender scan its QR code. Tap the QR to show it full screen, or save it as an image.'],
-    good: ['The estimate uses today’s rate; your USDC is priced when the transfer arrives.', 'Always match the network: Solana address for Solana, 0x address for Ethereum, BNB Chain, Polygon and Arbitrum.'] },
+    good: ['The estimate uses today’s rate; your USDC is priced when the transfer arrives.', 'Always match the network: Solana address for Solana, 0x address for Ethereum, BNB Chain, Polygon and Arbitrum.', 'When crypto arrives, we tell you on Telegram and with a phone notification (turn notifications on in Settings), usually within a few minutes.'] },
   { route: '/app/send-wallet', key: 'send-wallet', version: 1, title: 'Sending to a wallet',
     intro: 'Send crypto to any wallet or exchange.',
     steps: ['Pick the network first, then what to send.', 'Paste the address — we check it as you go.', 'Enter the amount and review: you see what they receive, the 1.5% fee and the network fee.', 'Tick that you checked the address, then hold to send.'],
@@ -181,9 +181,9 @@ export const TIPS: Array<{ route: string } & Tip> = [
     intro: 'Coming soon: a card that spends your stablecoin balance.',
     steps: ['Keep your account verified and hold some USDC — you’ll be ready on launch day.'],
     good: ['We’ll announce it in the app and on Telegram first.'] },
-  { route: '/app/settings', key: 'settings', version: 4, title: 'Settings',
+  { route: '/app/settings', key: 'settings', version: 5, title: 'Settings',
     intro: 'Everything is grouped now: tap a row to open it, and go back to the list when you are done.',
-    steps: ['Account protection: set three security questions, and freeze your account in one tap if your phone is lost. A freeze stops all money leaving, on every device.', 'Ready for the quantum age (inside Account protection): five of our seven security layers already stand up to quantum computers. Tap the small i to see which.', 'App lock & sign-in: change your PIN and how long before the app locks, and whether payments ask for the PIN.', 'Add a second way to sign in so losing Telegram or Google never locks you out.', 'Show your recovery phrase to back up your wallet offline.', 'Product guide: replay the tour or bring back the feature tips.'],
+    steps: ['Account protection: set three security questions, and freeze your account in one tap if your phone is lost. A freeze stops all money leaving, on every device.', 'Ready for the quantum age (inside Account protection): five of our seven security layers already stand up to quantum computers. Tap the small i to see which.', 'App lock & sign-in: change your PIN and how long before the app locks, whether payments ask for the PIN, and (new) whether your balances stay hidden until you enter it.', 'Add a second way to sign in so losing Telegram or Google never locks you out.', 'Show your recovery phrase to back up your wallet offline.', 'Product guide: replay the tour or bring back the feature tips.'],
     good: ['Kobocent never asks for your phrase, PIN or a code in a message.'] },
 ];
 

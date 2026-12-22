@@ -16,7 +16,7 @@ import { ProtectionCard, type Protection } from './AccountProtection';
  * Apps (2026-10-13): "Unlock with Face ID / fingerprint" — per phone; the PIN is confirmed once, then kept in the
  * phone's secure storage (src/lib/native.ts).
  */
-interface Security { hasPin: boolean; enabled: boolean; timeoutMin: number; requireForPayments: boolean; pinForSells?: boolean; resetNeedsAnswers?: boolean; protection?: Protection | null; methods?: { telegram: boolean; google: boolean; email: string | null } }
+interface Security { hasPin: boolean; enabled: boolean; timeoutMin: number; requireForPayments: boolean; pinForSells?: boolean; pinForBalance?: boolean; resetNeedsAnswers?: boolean; protection?: Protection | null; methods?: { telegram: boolean; google: boolean; email: string | null } }
 const LABEL: Record<number, string> = { 5: '5 minutes', 15: '15 minutes (recommended)', 30: '30 minutes', 60: '1 hour', 240: '4 hours', 0: 'Never' };
 const changed = () => window.dispatchEvent(new Event('kc-security-changed'));
 
@@ -102,6 +102,10 @@ export function SecuritySettings({ account, onAccount, part }: { account: Accoun
                   <label className="flex items-center justify-between gap-3 min-h-[44px]">
                     <span className="text-[14.5px]">Ask for the PIN when I buy or sell a token<span className="block text-[12px] muted">Off by default so you can move fast in a volatile market.</span></span>
                     <input type="checkbox" checked={!!sec.pinForSells} onChange={e => apply({ pinForSells: e.target.checked }, e.target.checked ? 'Ask before trades' : 'Stop asking before trades')} className="h-6 w-6 shrink-0 accent-[#C1502E]" />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 min-h-[44px]">
+                    <span className="text-[14.5px]">Ask for the PIN to show my balances<span className="block text-[12px] muted">Balances start hidden each time you open the app. Tap the eye and enter your PIN to see them.</span></span>
+                    <input type="checkbox" checked={!!sec.pinForBalance} onChange={e => apply({ pinForBalance: e.target.checked }, e.target.checked ? 'Ask before showing balances' : 'Stop asking before showing balances')} className="h-6 w-6 shrink-0 accent-[#C1502E]" />
                   </label>
                 </>
               )}

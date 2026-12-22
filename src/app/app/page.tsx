@@ -10,6 +10,7 @@ import { SectionTitle, Skeleton, Sheet, ActivityRow, EmptyState, CopyButton } fr
 import { IconPlus, IconSend, IconBolt, IconBank, IconLeaf, IconBridge, IconChart, IconGlobe, IconCard, IconEye, IconTelegram, IconGift, IconChevron, IconSwap, IconWallet, IconTrophy } from '@/components/app/Icons';
 import { InstallCard } from '@/components/app/InstallCard';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
+import { requestPinToken } from '@/lib/pin';
 import { useInvite } from '@/lib/useInvite';
 
 // `href`: the action works on the web — open its screen instead of the Telegram sheet.
@@ -31,6 +32,9 @@ const ACTIONS: Action[] = [
 ];
 
 const HIDE_KEY = 'kc-hide-balance';
+// Settings → "Ask for the PIN to show my balances" (new-user suggestion, 2026-12-22): balances start hidden on each app
+// open, and the eye asks for the PIN. Showing them lasts until the app is closed (sessionStorage).
+const SHOWN_KEY = 'kc-balance-shown';
 
 export default function HomePage() {
   const router = useRouter();
@@ -48,6 +52,13 @@ export default function HomePage() {
   useEffect(() => {
     setProfile(loadProfile());
     try { setHidden(window.localStorage.getItem(HIDE_KEY) === '1'); } catch { /* ignore */ }
+    kc<{ hasPin?: boolean; pinForBalance?: boolean }>('security').then(s => {
+      if (s?.hasPin && s.pinForBalance) {
+        let shown = false;
+        try { shown = window.sessionStorage.getItem(SHOWN_KEY) === '1'; } catch { /* ignore */ }
+        if (!shown) setHidden(true);
+      }
+    }).catch(() => { /* keep the saved choice */ });
   }, []);
 
   // silent = background refresh: keep what is on screen if it fails.
@@ -72,8 +83,20 @@ export default function HomePage() {
   // A payment made in Telegram shows up here without signing out and in again.
   useLiveRefresh(() => load(true));
 
-  function toggleHidden() {
+  async function toggleHidden() {
     const v = !hidden;
+    if (!v) {   // showing: ask for the PIN first when the user turned that on
+      let s: { hasPin?: boolean; pinForBalance?: boolean } | null = null;
+      try { s = await kc<{ hasPin?: boolean; pinForBalance?: boolean }>('security'); }
+      catch (e) { if (!(e instanceof KcError && e.status === 404)) return; }
+      if (s?.hasPin && s.pinForBalance) {
+        const token = await requestPinToken('PIN_REQUIRED');
+        if (!token) return;
+        try { window.sessionStorage.setItem(SHOWN_KEY, '1'); } catch { /* ignore */ }
+      }
+    } else {
+      try { window.sessionStorage.removeItem(SHOWN_KEY); } catch { /* ignore */ }
+    }
     setHidden(v);
     try { window.localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* ignore */ }
   }
